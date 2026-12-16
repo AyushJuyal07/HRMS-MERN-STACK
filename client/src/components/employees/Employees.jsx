@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import api from '../../services/api';
 import { FiMoreVertical, FiEdit2, FiTrash2 } from 'react-icons/fi';
 import EditEmpoyees from './EditEmployees';
 import './Employees.css';
+import { toast } from 'react-toastify';
 
 const Employees = () => {
   const [employees, setEmployees] = useState([]);
-  const [filteredEmployees, setFilteredEmployees] = useState([]);
   const [positions, setPositions] = useState([]);
   const [positionFilter, setPositionFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -17,14 +17,8 @@ const Employees = () => {
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        const token = localStorage.getItem('token');
-        const response = await api.get('employees/get', {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        });
+        const response = await api.get('employees/get');
         setEmployees(response.data);
-        setFilteredEmployees(response.data);
 
         const positionMap = {};
         response.data.forEach(e => {
@@ -38,60 +32,43 @@ const Employees = () => {
         const uniquePositions = Object.values(positionMap);
         setPositions(uniquePositions);
       } catch (error) {
-        console.error('Error fetching employees:', error);
+        toast.error(error.response?.data?.message || 'Could not load employees');
       }
     };
 
     fetchEmployees();
   }, []);
 
-  useEffect(() => {
-    const filtered = employees.filter(emp => {
-      return positionFilter ? emp.position === positionFilter : true;
-    });
-    setFilteredEmployees(filtered);
-  }, [positionFilter, employees]);
-
-  const handleSearch = (e) => {
-    if (e.key === 'Enter') {
-      const filtered = employees.filter(emp =>
-        emp.name.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-      setFilteredEmployees(filtered);
-    }
-  };
+  const filteredEmployees = useMemo(() => employees.filter(emp =>
+    (!positionFilter || emp.position === positionFilter) &&
+    [emp.name, emp.email, emp.position, emp.department].some(value => value?.toLowerCase().includes(searchTerm.trim().toLowerCase()))
+  ), [employees, positionFilter, searchTerm]);
 
   const handleDelete = async (id) => {
     try {
-      const token = localStorage.getItem('token');
-      await api.delete(`employees/${id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
+      await api.delete(`employees/${id}`);
       const updated = employees.filter(e => e._id !== id);
       setEmployees(updated);
     } catch (err) {
-      console.error('Error deleting employee:', err);
+      toast.error(err.response?.data?.message || 'Could not delete employee');
     }
   };
 
-  const handleEditEmployees = async (updatedData, id) => {
+  const handleSaveEmployee = async updatedData => {
     try {
-      const token = localStorage.getItem('token');
-      await api.patch(`employees/update/${id}`, updatedData, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      if (currentEmployee) {
+        const response = await api.patch(`employees/update/${currentEmployee._id}`, updatedData);
+        setEmployees(previous => previous.map(emp => emp._id === currentEmployee._id ? response.data.employee : emp));
+      } else {
+        const response = await api.post('employees/create', updatedData);
+        setEmployees(previous => [response.data.employee, ...previous]);
+        setPositions(previous => previous.some(position => position.toLowerCase() === response.data.employee.position.toLowerCase()) ? previous : [...previous, response.data.employee.position]);
+      }
       setShowModal(false);
-      const updated = employees.map(emp =>
-        emp._id === id ? { ...emp, ...updatedData } : emp
-      );
-      setEmployees(updated);
+      setCurrentEmployee(null);
+      toast.success(currentEmployee ? 'Employee updated' : 'Employee added');
     } catch (err) {
-      console.error('Error updating employee:', err);
+      toast.error(err.response?.data?.message || 'Could not save employee');
     }
   };
 
@@ -114,8 +91,8 @@ const Employees = () => {
             className="search-input"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            onKeyDown={handleSearch}
           />
+          <button className="add-btn" onClick={() => { setCurrentEmployee(null); setShowModal(true); }}>Add Employee</button>
         </div>
       </div>
 
@@ -180,7 +157,7 @@ const Employees = () => {
       {showModal && (
         <EditEmpoyees
           onClose={() => setShowModal(false)}
-          onSubmit={(data) => handleEditEmployees(data, currentEmployee._id)}
+          onSubmit={handleSaveEmployee}
           initialData={currentEmployee}
         />
       )}

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { FiDownload } from 'react-icons/fi';
-import api from '../../services/api';
+import api, { downloadFile } from '../../services/api';
 import './LeaveTable.css';
+import { toast } from 'react-toastify';
 
 const LeaveTable = ({ leaves, searchTerm, statusFilter, onStatusChange }) => {
   const [updatingId, setUpdatingId] = useState(null);
@@ -12,24 +13,18 @@ const LeaveTable = ({ leaves, searchTerm, statusFilter, onStatusChange }) => {
     return nameMatch && statusMatch;
   });
 
-  const handleDownload = (url) => {
-    if (!url) return;
-    window.open(`http://localhost:5000/${url}`, '_blank');
+  const handleDownload = async id => {
+    try { await downloadFile(`leaves/${id}/document`); }
+    catch (err) { toast.error(err.response?.data?.message || 'Could not download document'); }
   };
 
   const handleStatusUpdate = async (id, newStatus) => {
     try {
       setUpdatingId(id);
-      const token = localStorage.getItem('token');
-      await api.patch(`leaves/update/${id}`, { status: newStatus }, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      await api.patch(`leaves/update/${id}`, { status: newStatus });
       onStatusChange();
     } catch (err) {
-      console.error('Failed to update status:', err);
+      toast.error(err.response?.data?.message || 'Could not update leave status');
     } finally {
       setUpdatingId(null);
     }
@@ -54,8 +49,8 @@ const LeaveTable = ({ leaves, searchTerm, statusFilter, onStatusChange }) => {
               <td data-label="Date">{leave.date?.split('T')[0]}</td>
               <td data-label="Reason">{leave.reason}</td>
               <td data-label="Document">
-                {leave.document && (
-                  <button className="doc-download" onClick={() => handleDownload(leave.document)}>
+                {leave.documentUrl && (
+                  <button className="doc-download" onClick={() => handleDownload(leave._id)}>
                     <FiDownload /> Download
                   </button>
                 )}

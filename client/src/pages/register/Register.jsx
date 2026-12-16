@@ -38,6 +38,8 @@ const Register = () => {
         password: formData.password
       });
 
+      localStorage.setItem('loginTime', new Date().toISOString());
+
       const loginRes = await api.post('/auth/login', {
         email: formData.email,
         password: formData.password
@@ -94,6 +96,7 @@ const Register = () => {
               value={formData.password}
               onChange={handleChange}
               required
+              minLength={12}
             />
             <button
               type="button"
@@ -113,6 +116,7 @@ const Register = () => {
               value={formData.confirmPassword}
               onChange={handleChange}
               required
+              minLength={12}
             />
             <button
               type="button"

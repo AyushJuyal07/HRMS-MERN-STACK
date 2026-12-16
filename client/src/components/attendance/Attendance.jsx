@@ -10,29 +10,27 @@ const Attendance = () => {
   const [statusFilter, setStatusFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [attendanceMap, setAttendanceMap] = useState({});
+  const [saving, setSaving] = useState(false);
+  const businessDate = date => date.toLocaleDateString('en-CA', { timeZone: process.env.REACT_APP_BUSINESS_TIME_ZONE || 'Asia/Kolkata' });
 
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        const token = localStorage.getItem('token');
-        const response = await api.get('employees/get', {
-          headers: { Authorization: `Bearer ${token}` }
-        });
+        const response = await api.get('employees/get');
 
         setEmployees(response.data);
         setFilteredEmployees(response.data);
 
+        const today = businessDate(new Date());
         const map = {};
         response.data.forEach(emp => {
-          const latestStatus = emp.attendanceStatus?.length
-            ? emp.attendanceStatus[emp.attendanceStatus.length - 1].status
-            : 'Present';
-          map[emp._id] = latestStatus;
+          const todaysEntry = emp.attendanceStatus?.find(entry => businessDate(new Date(entry.date)) === today);
+          map[emp._id] = todaysEntry?.status || 'Present';
         });
         setAttendanceMap(map);
 
       } catch (error) {
-        console.error('Error fetching employees:', error);
+        toast.error(error.response?.data?.message || 'Could not load employees');
       }
     };
 
@@ -50,10 +48,8 @@ const Attendance = () => {
   }, [statusFilter, searchTerm, employees]);
 
   const getTodayStatus = (emp) => {
-    const today = new Date().toISOString().split('T')[0];
-    const entry = emp.attendanceStatus.find(
-      a => new Date(a.date).toISOString().split('T')[0] === today
-    );
+    const today = businessDate(new Date());
+    const entry = emp.attendanceStatus?.find(a => businessDate(new Date(a.date)) === today);
     return entry ? entry.status : '--';
   };
 
@@ -63,15 +59,20 @@ const Attendance = () => {
 
   const markTodayAttendance = async () => {
     try {
-      const token = localStorage.getItem('token');
-      await api.post('employees/mark-today-attendance', attendanceMap, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      setSaving(true);
+      await api.post('employees/mark-today-attendance', attendanceMap);
+      const today = new Date();
+      setEmployees(previous => previous.map(emp => {
+        const attendanceStatus = [...(emp.attendanceStatus || [])];
+        const index = attendanceStatus.findIndex(entry => businessDate(new Date(entry.date)) === businessDate(today));
+        if (index >= 0) attendanceStatus[index] = { ...attendanceStatus[index], status: attendanceMap[emp._id] };
+        else attendanceStatus.push({ date: today.toISOString(), status: attendanceMap[emp._id] });
+        return { ...emp, attendanceStatus };
+      }));
       toast.success('Attendance marked successfully!');
     } catch (err) {
-      console.error('Error marking attendance:', err);
-      toast.error('Failed to mark attendance');
-    }
+      toast.error(err.response?.data?.message || 'Failed to mark attendance');
+    } finally { setSaving(false); }
   };
 
   return (
@@ -93,7 +94,7 @@ const Attendance = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
-          <button className="add-btn" onClick={markTodayAttendance}>
+          <button className="add-btn" onClick={markTodayAttendance} disabled={saving}>
             Mark Attendance
           </button>
         </div>
@@ -130,9 +131,9 @@ const Attendance = () => {
                 <td>{emp.task || '—'}</td>
                 <td>
                   <select
-              value={attendanceMap[emp._id]}
+              value={attendanceMap[emp._id] || 'Present'}
               onChange={(e) => handleStatusChange(emp._id, e.target.value)}
-              className={`status-select ${attendanceMap[emp._id].toLowerCase()}`}
+              className={`status-select ${(attendanceMap[emp._id] || 'Present').toLowerCase()}`}
             >
               <option value="Present">Present</option>
               <option value="Absent">Absent</option>

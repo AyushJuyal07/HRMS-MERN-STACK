@@ -1,5 +1,17 @@
 import mongoose from 'mongoose';
 
+const candidateAiAnalysisSchema = new mongoose.Schema({
+  status: { type: String, enum: ['not_configured', 'pending', 'completed', 'failed', 'edited'], default: 'not_configured' },
+  summary: { type: String, default: '' },
+  experienceSummary: { type: String, default: '' },
+  skills: { type: [String], default: [] },
+  searchProfile: { type: String, default: '' },
+  model: { type: String, default: '' },
+  embeddingModel: { type: String, default: '' },
+  analyzedAt: { type: Date, default: null },
+  error: { type: String, default: '' }
+}, { _id: false });
+
 const candidateSchema = new mongoose.Schema(
   {
     name: { type: String, required: true },
@@ -12,7 +24,9 @@ const candidateSchema = new mongoose.Schema(
     type: String,
     enum: ['New', 'Scheduled', 'Ongoing', 'Selected', 'Rejected'],
     default: 'New'
-  }
+  },
+    aiAnalysis: { type: candidateAiAnalysisSchema, default: () => ({}) },
+    aiEmbedding: { type: [Number], select: false, default: undefined }
   },
   { timestamps: true }
 );
