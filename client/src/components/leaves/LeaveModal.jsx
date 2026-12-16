@@ -2,16 +2,16 @@ import './LeaveModal.css';
 import { useState } from 'react';
 
 const LeaveModal = ({ onClose, onSubmit, employees }) => {
-  const presentEmployees = employees.filter(emp => {
-    const latestStatus = emp.attendanceStatus?.[emp.attendanceStatus.length - 1];
-    return latestStatus?.status === 'Present';
-  });
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: process.env.REACT_APP_BUSINESS_TIME_ZONE || 'Asia/Kolkata' });
+  const presentEmployees = employees.filter(emp => emp.attendanceStatus?.some(entry =>
+    new Date(entry.date).toLocaleDateString('en-CA', { timeZone: process.env.REACT_APP_BUSINESS_TIME_ZONE || 'Asia/Kolkata' }) === today && entry.status === 'Present'
+  ));
 
   const [formData, setFormData] = useState({
     employeeId: '',
     date: '',
     reason: '',
-    status: 'Pending'
+    document: null
   });
 
   const handleChange = (e) => {
@@ -24,8 +24,12 @@ const LeaveModal = ({ onClose, onSubmit, employees }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSubmit(formData);
-    onClose();
+    const data = new FormData();
+    data.append('employeeId', formData.employeeId);
+    data.append('date', formData.date);
+    data.append('reason', formData.reason);
+    if (formData.document) data.append('document', formData.document);
+    onSubmit(data);
   };
 
   return (
@@ -69,11 +73,9 @@ const LeaveModal = ({ onClose, onSubmit, employees }) => {
               onChange={handleChange}
               required
             />
-            <select name="status" value={formData.status} onChange={handleChange}>
-              <option value="Pending">Pending</option>
-              <option value="Approved">Approved</option>
-              <option value="Rejected">Rejected</option>
-            </select>
+            <label>Supporting document (PDF, optional)
+              <input type="file" accept="application/pdf,.pdf" onChange={e => setFormData(prev => ({ ...prev, document: e.target.files?.[0] || null }))} />
+            </label>
           </div>
 
           <button type="submit" className="submit-btn">Save</button>

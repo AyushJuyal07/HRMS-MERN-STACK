@@ -40,6 +40,7 @@ const Login = () => {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Email Address"
+            required
           />
 
           <label>Password*</label>
@@ -48,10 +49,11 @@ const Login = () => {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Password"
+            required
           />
 
           <div className="form-footer">
-            <a href="/forgot-password">Forgot password?</a>
+          <span className="forgot-password-unavailable">Contact your administrator if you need a password reset.</span>
           </div>
 
           <button type="submit" disabled={!email || !password}>Login</button>

@@ -41,21 +41,21 @@ const EditEmployees = ({ onClose, onSubmit, initialData }) => {
     <div className="modal-overlay">
       <div className="modal">
         <div className="modal-header">
-          <h3>Edit Employee Details</h3>
+          <h3>{initialData ? 'Edit Employee Details' : 'Add Employee'}</h3>
           <button onClick={onClose} className="close-btn">&times;</button>
         </div>
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="row">
-            <input name="name" placeholder="Full Name*" value={formData.name} onChange={handleChange} />
-            <input name="email" placeholder="Email Address*" type="email" value={formData.email} onChange={handleChange} />
+            <input name="name" placeholder="Full Name*" value={formData.name} onChange={handleChange} required />
+            <input name="email" placeholder="Email Address*" type="email" value={formData.email} onChange={handleChange} required />
           </div>
           <div className="row">
-            <input name="phoneNumber" placeholder="Phone Number*" value={formData.phoneNumber} onChange={handleChange} />
-            <input name="department" placeholder="Department*" value={formData.department} onChange={handleChange} />
+            <input name="phoneNumber" placeholder="Phone Number*" value={formData.phoneNumber} onChange={handleChange} required />
+            <input name="department" placeholder="Department*" value={formData.department} onChange={handleChange} required />
           </div>
           <div className="row">
-            <input name="position" placeholder="Position*" value={formData.position} onChange={handleChange} />
-            <input name="joiningDate" placeholder="Joining Date*" value={formData.joiningDate} onChange={handleChange} />
+            <input name="position" placeholder="Position*" value={formData.position} onChange={handleChange} required />
+            <input name="joiningDate" type="date" aria-label="Joining date" value={formData.joiningDate?.slice(0, 10) || ''} onChange={handleChange} required />
           </div>
           <button type="submit" className="submit-btn">Save</button>
         </form>

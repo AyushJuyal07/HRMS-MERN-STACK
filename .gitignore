@@ -1,0 +1,10 @@
+node_modules/
+client/build/
+server/uploads/*
+!server/uploads/.gitkeep
+client/.env*
+!client/.env.example
+server/.env*
+!server/.env.example
+*.log
+.DS_Store

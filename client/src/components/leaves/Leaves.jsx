@@ -21,11 +21,12 @@ const Leaves = () => {
 
 
 const fetchLeaves = async () => {
-  const token = localStorage.getItem('token');
-  const res = await api.get('leaves/get', {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  setLeaves(res.data);
+  try {
+    const res = await api.get('leaves/get');
+    setLeaves(res.data);
+  } catch (err) {
+    toast.error(err.response?.data?.message || 'Could not load leave requests');
+  }
 };
 
 
@@ -36,29 +37,21 @@ const handleStatusChange = async () => {
 
   const fetchEmployees = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const res = await api.get('employees/get', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const res = await api.get('employees/get');
       const presentEmployees = res.data.filter(emp => {
-        const latest = emp.attendanceStatus?.[emp.attendanceStatus.length - 1];
-        return latest?.status === 'Present';
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: process.env.REACT_APP_BUSINESS_TIME_ZONE || 'Asia/Kolkata' });
+        const entry = emp.attendanceStatus?.find(item => new Date(item.date).toLocaleDateString('en-CA', { timeZone: process.env.REACT_APP_BUSINESS_TIME_ZONE || 'Asia/Kolkata' }) === today);
+        return entry?.status === 'Present';
       });
       setEmployees(presentEmployees);
     } catch (err) {
-      console.error('Error fetching employees:', err);
+      toast.error(err.response?.data?.message || 'Could not load employees');
     }
   };
 
 const handleAddLeave = async (formData) => {
   try {
-    const token = localStorage.getItem('token');
-    const response = await api.post('leaves/create', formData, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      }
-    });
+    const response = await api.post('leaves/create', formData);
 
     const newLeave = response.data.leave;
 
@@ -68,8 +61,7 @@ const handleAddLeave = async (formData) => {
     toast.success('Leave created successfully');
     setShowModal(false);
   } catch (err) {
-    console.error('Error creating leave:', err);
-    toast.error('Failed to create leave');
+    toast.error(err.response?.data?.message || 'Failed to create leave');
   }
 };
 

@@ -2,7 +2,7 @@
 import './AddCandidateModal.css';
 import { useState } from 'react';
 
-const AddCandidateModal = ({ onClose, onSubmit }) => {
+const AddCandidateModal = ({ onClose, onSubmit, saving = false }) => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -55,25 +55,25 @@ const AddCandidateModal = ({ onClose, onSubmit }) => {
         </div>
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="row">
-            <input name="name" placeholder="Full Name*" value={formData.name} onChange={handleChange} />
-            <input name="email" placeholder="Email Address*" value={formData.email} onChange={handleChange} type="email" />
+            <input name="name" placeholder="Full Name*" aria-label="Full name" value={formData.name} onChange={handleChange} required />
+            <input name="email" placeholder="Email Address*" aria-label="Email address" value={formData.email} onChange={handleChange} type="email" required />
           </div>
           <div className="row">
-            <input name="phoneNumber" placeholder="Phone Number*" value={formData.phoneNumber} onChange={handleChange} />
-            <input name="position" placeholder="Position*" value={formData.position} onChange={handleChange} />
+            <input name="phoneNumber" placeholder="Phone Number*" aria-label="Phone number" value={formData.phoneNumber} onChange={handleChange} required />
+            <input name="position" placeholder="Position*" aria-label="Position" value={formData.position} onChange={handleChange} required />
           </div>
           <div className="row">
-            <input name="experience" placeholder="Experience*" value={formData.experience} onChange={handleChange} />
+            <input name="experience" type="number" min="0" step="0.5" placeholder="Experience (years)*" aria-label="Experience in years" value={formData.experience} onChange={handleChange} required />
             <label className="upload-label">
               Resume*
-              <input type="file" onChange={handleFileChange} />
+              <input type="file" accept="application/pdf,.pdf" onChange={handleFileChange} required />
             </label>
           </div>
           <label className="checkbox-line">
             <input type="checkbox" name="declaration" checked={formData.declaration} onChange={handleChange} />
             I hereby declare that the above information is true to the best of my knowledge and belief
           </label>
-          <button type="submit" disabled={!isFormValid} className="submit-btn">Save</button>
+          <button type="submit" disabled={!isFormValid || saving} className="submit-btn">{saving ? 'Saving and analyzing…' : 'Save'}</button>
         </form>
       </div>
     </div>
