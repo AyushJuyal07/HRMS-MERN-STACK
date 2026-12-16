@@ -4,6 +4,13 @@ import { FiMoreVertical } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 import './Attendance.css';
 
+const businessDate = date => date.toLocaleDateString('en-CA', { timeZone: process.env.REACT_APP_BUSINESS_TIME_ZONE || 'Asia/Kolkata' });
+const getTodayStatus = emp => {
+  const today = businessDate(new Date());
+  const entry = emp.attendanceStatus?.find(item => businessDate(new Date(item.date)) === today);
+  return entry ? entry.status : '--';
+};
+
 const Attendance = () => {
   const [employees, setEmployees] = useState([]);
   const [filteredEmployees, setFilteredEmployees] = useState([]);
@@ -11,7 +18,6 @@ const Attendance = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [attendanceMap, setAttendanceMap] = useState({});
   const [saving, setSaving] = useState(false);
-  const businessDate = date => date.toLocaleDateString('en-CA', { timeZone: process.env.REACT_APP_BUSINESS_TIME_ZONE || 'Asia/Kolkata' });
 
   useEffect(() => {
     const fetchEmployees = async () => {
@@ -46,12 +52,6 @@ const Attendance = () => {
     });
     setFilteredEmployees(filtered);
   }, [statusFilter, searchTerm, employees]);
-
-  const getTodayStatus = (emp) => {
-    const today = businessDate(new Date());
-    const entry = emp.attendanceStatus?.find(a => businessDate(new Date(a.date)) === today);
-    return entry ? entry.status : '--';
-  };
 
   const handleStatusChange = (id, status) => {
     setAttendanceMap(prev => ({ ...prev, [id]: status }));

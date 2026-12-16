@@ -20,7 +20,14 @@ const CandidateAiPanel = ({ candidate, onClose, onUpdated }) => {
     setSummary(candidate.aiAnalysis?.summary || '');
     setExperienceSummary(candidate.aiAnalysis?.experienceSummary || '');
     setSkillsText((candidate.aiAnalysis?.skills || []).join('\n'));
-  }, [candidate._id, candidate.aiAnalysis?.analyzedAt, candidate.aiAnalysis?.status]);
+  }, [
+    candidate._id,
+    candidate.aiAnalysis?.analyzedAt,
+    candidate.aiAnalysis?.status,
+    candidate.aiAnalysis?.summary,
+    candidate.aiAnalysis?.experienceSummary,
+    candidate.aiAnalysis?.skills
+  ]);
 
   const runAnalysis = async () => {
     try {
