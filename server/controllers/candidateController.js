@@ -1,47 +1,46 @@
 import Candidate from '../models/Candidate.js';
+import fs from 'fs/promises';
 import path from 'path';
-import { uploadDirectory } from '../middleware/upload.js';
+import { hasPdfSignature, uploadDirectory } from '../middleware/upload.js';
+import { analyzeCandidateResume } from '../services/candidateAiService.js';
 
 export const createCandidate = async (req, res) => {
   try {
     const { name, email, phoneNumber, position, experience } = req.body;
-    const resumeUrl = req.file.filename;
+    if (!req.file) return res.status(400).json({ message: 'A PDF resume is required' });
+    if (!await hasPdfSignature(req.file.path)) {
+      await fs.unlink(req.file.path).catch(() => {});
+      return res.status(400).json({ message: 'Uploaded file is not a valid PDF' });
+    }
+    if (![name, email, phoneNumber, position].every(value => typeof value === 'string' && value.trim()) || !/^\S+@\S+\.\S+$/.test(email) || !Number.isFinite(Number(experience)) || Number(experience) < 0) {
+      await fs.unlink(req.file.path).catch(() => {});
+      return res.status(400).json({ message: 'Provide valid candidate details and non-negative experience' });
+    }
+    const resumeUrl = path.basename(req.file.path);
 
     const candidate = await Candidate.create({
-      name,
-      email,
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
       phoneNumber,
-      position,
-      experience,
+      position: position.trim(),
+      experience: Number(experience),
       resumeUrl,
     });
 
-    res.status(201).json({ message: 'Candidate created', candidate });
+    let candidateWithAnalysis = candidate;
+    try {
+      candidateWithAnalysis = await analyzeCandidateResume(candidate._id);
+    } catch {
+      candidateWithAnalysis = await Candidate.findById(candidate._id).catch(() => candidate);
+    }
+    const responseCandidate = candidateWithAnalysis.toObject();
+    delete responseCandidate.aiEmbedding;
+    res.status(201).json({ message: 'Candidate created', candidate: responseCandidate });
   } catch (err) {
-    res.status(500).json({ message: 'Error creating candidate', error: err.message });
+    if (req.file) await fs.unlink(req.file.path).catch(() => {});
+    if (err.name === 'ValidationError') return res.status(400).json({ message: 'Invalid candidate data' });
+    res.status(500).json({ message: 'Error creating candidate' });
   }
-};
-
-export const downloadCandidateResume = async (req, res, next) => {
-  const { id } = req.params;
-  if (!/^[a-f\d]{24}$/i.test(id)) {
-    return res.status(400).json({ message: 'Invalid candidate ID' });
-  }
-
-  const candidate = await Candidate.findById(id).select('resumeUrl').lean();
-  const filename = path.win32.basename(candidate?.resumeUrl || '');
-  if (!filename || path.extname(filename).toLowerCase() !== '.pdf') {
-    return res.status(404).json({ message: 'Resume not found' });
-  }
-
-  const downloadName = filename.replace(/^\d+-/, '') || 'resume.pdf';
-  res.set('Cache-Control', 'private, no-store');
-  res.download(filename, downloadName, { root: uploadDirectory }, error => {
-    if (!error) return;
-    if (res.headersSent) return next(error);
-    if (error.status === 404) return res.status(404).json({ message: 'Resume file is missing' });
-    return res.status(500).json({ message: 'Could not download resume' });
-  });
 };
 
 
@@ -56,17 +55,15 @@ export const getAllCandidates = async (req, res) => {
 
 export const deleteCandidate = async (req, res) => {
   try {
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) return res.status(400).json({ message: 'Invalid candidate id' });
     const candidate = await Candidate.findById(req.params.id);
 
     if (!candidate) {
       return res.status(404).json({ message: 'Candidate not found' });
     }
 
-    // if (candidate.resumeUrl && fs.existsSync(candidate.resumeUrl)) {
-    //   fs.unlinkSync(candidate.resumeUrl);
-    // }
-
     await candidate.deleteOne();
+    if (candidate.resumeUrl) await fs.unlink(path.join(uploadDirectory, path.basename(candidate.resumeUrl))).catch(() => {});
     res.status(200).json({ message: 'Candidate deleted successfully' });
   } catch (err) {
     res.status(500).json({ message: 'Error deleting candidate' });
@@ -78,8 +75,10 @@ export const updateCandidateStatus = async (req, res) => {
     const { id } = req.params;
     const { status } = req.body;
 
-    if (!status) {
-      return res.status(400).json({ message: 'Status is required' });
+    if (!/^[a-f\d]{24}$/i.test(id)) return res.status(400).json({ message: 'Invalid candidate id' });
+
+    if (!['New', 'Scheduled', 'Ongoing', 'Selected', 'Rejected'].includes(status)) {
+      return res.status(400).json({ message: 'Invalid candidate status' });
     }
 
     const candidate = await Candidate.findById(id);

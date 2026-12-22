@@ -1,87 +1,72 @@
-# 💼 HRMS - Human Resource Management System
+# HRMS
 
-A modern, responsive HRMS dashboard built with the MERN Stack (MongoDB, Express, React, Node.js) to streamline candidate, employee, leave, and attendance management for HR professionals.
+A MERN application for HR teams to manage candidates, employee records, daily attendance, and leave requests.
 
-![HRMS Preview}(https://hrms-mern-stack.vercel.app/)
+## Requirements
 
----
+- Node.js 20 or newer
+- MongoDB
 
-## 🚀 Features
+## Local setup
 
-✅ **Authentication**  
-- Secure login system using JWT  
-- Auto logout after 2 hours  
-- Logout confirmation modal  
+1. Copy `server/.env.example` to `server/.env` and set `MONGO_URI` and a strong, random `JWT_SECRET`.
+2. Copy `client/.env.example` to `client/.env` if the API is not at its local default.
+3. Install dependencies and start the API:
 
-✅ **Dashboard Modules**  
-- 📄 **Candidates Management**  
-  - Add, filter, search, edit, delete candidates  
-  - Upload resume and track hiring status  
+   ```powershell
+   cd server
+   npm install
+   npm run dev
+   ```
 
-- 👩‍💼 **Employees Management**  
-  - View, filter, search employees  
-  - Edit or delete employee records  
+4. In a second terminal, start the client:
 
-- 🕒 **Attendance Tracking**  
-  - Mark attendance for all employees daily  
-  - Dropdown to toggle Present/Absent  
-  - Tracks attendance by date  
+   ```powershell
+   cd client
+   npm install
+   npm start
+   ```
 
-- 🌴 **Leaves Management**  
-  - Only “Present” employees can apply for leave  
-  - Admin can approve/reject leave  
-  - Calendar view showing approved leaves  
-  - Download leave documents  
+The client runs at `http://localhost:3000`; the API runs at `http://localhost:5000`.
 
----
+## Accounts and access
 
-## 🛠 Tech Stack
+Anyone can create an HR account from the Register page (passwords need at least 12 characters). An authenticated HR administrator can provision additional HR accounts through `POST /api/auth/users` with `{ "name", "email", "password" }`. All management API routes require a valid JWT with the `HR` role.
 
-- **Frontend**: React.js, Vanila CSS  
-- **Backend**: Node.js, Express.js, MongoDB, Mongoose  
-- **Authentication**: JWT  
-- **Calendar**: `react-calendar`  
+## Configuration
 
----
+| Variable | Location | Purpose |
+| --- | --- | --- |
+| `MONGO_URI` | Server | MongoDB connection string |
+| `JWT_SECRET` | Server | Secret for signing access tokens |
+| `TOKEN_EXPIRES_IN` | Server | JWT lifetime; defaults to `2h` |
+| `PORT` | Server | API port; defaults to `5000` |
+| `CLIENT_ORIGIN` | Server | Comma-separated allowed client origins |
+| `BUSINESS_TIME_ZONE` | Server | Business date zone; defaults to `Asia/Kolkata` |
+| `REACT_APP_API_BASE_URL` | Client | API base URL, including `/api` |
+| `REACT_APP_BUSINESS_TIME_ZONE` | Client | Business date zone for attendance display |
+| `OPENAI_API_KEY` | Server | Enables AI features when set; keep it out of client configuration |
+| `OPENAI_MODEL` | Server | Responses model; defaults to `gpt-6-luna` |
+| `OPENAI_EMBEDDING_MODEL` | Server | Embedding model; defaults to `text-embedding-3-small` |
+| `OPENAI_BASE_URL` | Server | OpenAI API base URL |
+| `AI_ENABLED` | Server | Set `false` to disable AI even when a key exists |
 
-## 📦 Folder Structure
+## Features
 
-📁 client/
-└── src/
-├── components/
-├── pages/
-└── services/
+- Candidate records, hiring status, search, filters, and PDF resume upload/download
+- Employee directory and attendance tracking
+- Leave requests with optional PDF support, HR approval, and calendar display
+- JWT authentication, protected API routes, and two-hour client session timeout
+- Optional AI resume summaries, semantic candidate search, interview-question ideas, and editable HR drafts
 
-📁 server/
-├── controllers/
-├── models/
-├── routes/
-└── middleware/
+PDF uploads are limited to 5 MB and stored under `server/uploads`. Use persistent, access-controlled storage and backups in production. The repository already contains three tracked PDFs in this directory; review whether they contain personal data and remove them from Git history if they should not be retained.
 
----
+See [docs/AI_FEATURES.md](docs/AI_FEATURES.md) for the complete AI guide, data flows, setup, privacy notes, and API details. Adding an API key enables AI automatically unless `AI_ENABLED=false`; API usage requires API Platform access and billing or credits separate from ordinary ChatGPT usage.
 
-## ⚙️ Environment Variables
+## Project layout
 
-### 🔐 Backend (`/server/.env`)
-
-PORT=5000
-MONGO_URI=your_mongo_uri
-JWT_SECRET=your_jwt_secret
-TOKEN_EXPIRES_IN=2h
-
-### 🌐 Frontend (`/client/.env`)
-
-REACT_APP_API_URL=
-
----
-
-## 📸 Screenshots
-
-> ![image](https://github.com/user-attachments/assets/5c2d6c07-9c36-4c37-ae0a-ca0fe152ff19)
-> ![image](https://github.com/user-attachments/assets/aa7b972a-2a65-4e92-bfca-e8eea73b0403)
-![image](https://github.com/user-attachments/assets/49ae9698-8a5f-4a59-b0fa-f98d3f49d1cc)
-![image](https://github.com/user-attachments/assets/b5880f62-35b2-4a31-96d4-d498ef896a91)
-
----
-
-**Ayush Juyal**  
+- `client/` – React application
+- `server/controllers/` – request handlers and business rules
+- `server/models/` – Mongoose schemas
+- `server/routes/` – API routing
+- `server/middleware/` – authentication and upload handling

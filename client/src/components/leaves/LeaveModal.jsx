@@ -6,7 +6,7 @@ const LeaveModal = ({ onClose, onSubmit, employees }) => {
     employeeId: '',
     date: '',
     reason: '',
-    status: 'Pending'
+    document: null
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -22,12 +22,18 @@ const LeaveModal = ({ onClose, onSubmit, employees }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (saving) return;
+    const data = new FormData();
+    data.append('employeeId', formData.employeeId);
+    data.append('date', formData.date);
+    data.append('reason', formData.reason);
+    if (formData.document) data.append('document', formData.document);
+
     setSaving(true);
     setError('');
     try {
-      await onSubmit(formData);
+      await onSubmit(data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not save the leave request.');
+      setError(err.response?.data?.message || err.message || 'Could not save the leave request.');
     } finally {
       setSaving(false);
     }
@@ -74,11 +80,9 @@ const LeaveModal = ({ onClose, onSubmit, employees }) => {
               onChange={handleChange}
               required
             />
-            <select name="status" value={formData.status} onChange={handleChange}>
-              <option value="Pending">Pending</option>
-              <option value="Approved">Approved</option>
-              <option value="Rejected">Rejected</option>
-            </select>
+            <label>Supporting document (PDF, optional)
+              <input type="file" accept="application/pdf,.pdf" onChange={e => setFormData(prev => ({ ...prev, document: e.target.files?.[0] || null }))} />
+            </label>
           </div>
 
           {error && <p className="leave-form-error" role="alert">{error}</p>}

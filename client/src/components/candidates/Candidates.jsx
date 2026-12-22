@@ -1,31 +1,31 @@
 import './Candidatess.css';
-import { useEffect, useState } from 'react';
-import api from '../../services/api';
+import { useEffect, useMemo, useState } from 'react';
+import api, { downloadFile } from '../../services/api';
 import { FiMoreVertical, FiDownload, FiTrash2 } from 'react-icons/fi';
 import AddCandidateModal from './AddCandidatesModal';
 import { toast } from 'react-toastify';
+import CandidateAiPanel from './CandidateAiPanel';
+import AiWritingAssistant from './AiWritingAssistant';
 
 const Candidates = () => {
   const [candidates, setCandidates] = useState([]);
-  const [filteredCandidates, setFilteredCandidates] = useState([]);
   const [positions, setPositions] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [positionFilter, setPositionFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [activeAction, setActiveAction] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [addingCandidate, setAddingCandidate] = useState(false);
+  const [aiSearchResults, setAiSearchResults] = useState(null);
+  const [aiSearching, setAiSearching] = useState(false);
+  const [aiCandidate, setAiCandidate] = useState(null);
+  const [showWritingAssistant, setShowWritingAssistant] = useState(false);
 
   useEffect(() => {
     const fetchCandidates = async () => {
       try {
-        const token = localStorage.getItem('token');
-        const response = await api.get('candidates/get', {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        });
+        const response = await api.get('candidates/get');
         setCandidates(response.data);
-        setFilteredCandidates(response.data);
 
         const positionMap = {};
         response.data.forEach(c => {
@@ -39,114 +39,99 @@ const Candidates = () => {
         const uniquePositions = Object.values(positionMap);
         setPositions(uniquePositions);
       } catch (error) {
-        console.error('Error fetching candidates:', error);
+        toast.error(error.response?.data?.message || 'Could not load candidates');
       }
     };
 
     fetchCandidates();
   }, []);
 
-  useEffect(() => {
-    const filtered = candidates.filter(candidate => {
-      const statusMatch = statusFilter ? candidate.status === statusFilter : true;
-      const positionMatch = positionFilter ? candidate.position === positionFilter : true;
-      return statusMatch && positionMatch;
-    });
-    setFilteredCandidates(filtered);
-  }, [statusFilter, positionFilter, candidates]);
+  const sourceCandidates = aiSearchResults === null ? candidates : aiSearchResults.map(result => result.candidate);
+  const filteredCandidates = useMemo(() => sourceCandidates.filter(candidate =>
+    (!statusFilter || candidate.status === statusFilter) &&
+    (!positionFilter || candidate.position === positionFilter) &&
+    (aiSearchResults !== null || [candidate.name, candidate.email, candidate.position].some(value => value?.toLowerCase().includes(searchTerm.trim().toLowerCase())))
+  ), [sourceCandidates, statusFilter, positionFilter, searchTerm, aiSearchResults]);
 
-  const handleSearch = (e) => {
-    if (e.key === 'Enter') {
-      const filtered = candidates.filter(candidate =>
-        candidate.name.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-      setFilteredCandidates(filtered);
-    }
+  const runAiSearch = async () => {
+    if (!searchTerm.trim()) return toast.info('Enter a natural-language query first');
+    try {
+      setAiSearching(true);
+      setAiSearchResults(null);
+      const response = await api.post('candidates/ai-search', { query: searchTerm, status: statusFilter, position: positionFilter });
+      setAiSearchResults(response.data.results);
+      if (!response.data.results.length) toast.info('No analyzed resumes matched. Analyze candidate resumes and try again.');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'AI candidate search is unavailable');
+    } finally { setAiSearching(false); }
+  };
+
+  const updateAiCandidate = updated => {
+    setAiCandidate(updated);
+    setCandidates(previous => previous.map(candidate => candidate._id === updated._id ? updated : candidate));
+    setAiSearchResults(previous => previous?.map(result => result.candidate._id === updated._id ? { ...result, candidate: updated } : result) ?? null);
   };
 
   const handleStatusChange = async (id, newStatus) => {
     try {
-      const token = localStorage.getItem('token');
-      const response = await api.patch(`candidates/update/${id}`, { status: newStatus }, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
+      const response = await api.patch(`candidates/update/${id}`, { status: newStatus });
 
       if (response.status === 200) {
         const updated = candidates.map(candidate =>
           candidate._id === id ? { ...candidate, status: newStatus } : candidate
         );
         setCandidates(updated);
+        setAiSearchResults(previous => previous?.map(result => result.candidate._id === id
+          ? { ...result, candidate: { ...result.candidate, status: newStatus } }
+          : result) ?? null);
       }
     } catch (err) {
-      console.error('Error updating status:', err);
+      toast.error(err.response?.data?.message || 'Could not update candidate status');
     }
   };
 
   const handleDelete = async (id) => {
     try {
-      const token = localStorage.getItem('token');
-      await api.delete(`candidates/${id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
+      await api.delete(`candidates/${id}`);
       const updated = candidates.filter(c => c._id !== id);
       setCandidates(updated);
+      setAiSearchResults(previous => previous?.filter(result => result.candidate._id !== id) ?? null);
     } catch (err) {
-      console.error('Error deleting candidate:', err);
+      toast.error(err.response?.data?.message || 'Could not delete candidate');
     }
   };
 
-  const handleDownload = async candidate => {
-    try {
-      const response = await api.get(`candidates/${candidate._id}/resume`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-        responseType: 'blob'
-      });
-      const objectUrl = URL.createObjectURL(response.data);
-      const link = document.createElement('a');
-      link.href = objectUrl;
-      link.download = candidate.resumeUrl?.split(/[\\/]/).pop()?.replace(/^\d+-/, '') || 'resume.pdf';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-    } catch (error) {
-      const status = error.response?.status;
-      const message = status === 404 ? 'Resume file not found.'
-        : status === 401 ? 'Sign in again to download the resume.'
-          : 'Could not download the resume. Please try again.';
-      toast.error(message);
-    }
+  const handleDownload = async id => {
+    try { await downloadFile(`candidates/${id}/resume`); }
+    catch (err) { toast.error(err.response?.data?.message || 'Could not download resume'); }
   };
 
   const handleAddCandidate = async (formData) => {
     try {
-      const token = localStorage.getItem('token');
-      await api.post('candidates/create', formData, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'multipart/form-data',
-        },
-      });
+      setAddingCandidate(true);
+      await api.post('candidates/create', formData);
       setShowModal(false);
-      const updated = await api.get('candidates/get', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const updated = await api.get('candidates/get');
       setCandidates(updated.data);
+      setPositions(previous => {
+        const positionMap = new Map(previous.map(position => [position.toLowerCase(), position]));
+        updated.data.forEach(candidate => {
+          const position = candidate.position?.trim();
+          if (position) positionMap.set(position.toLowerCase(), positionMap.get(position.toLowerCase()) || position);
+        });
+        return [...positionMap.values()];
+      });
+      toast.success('Candidate added');
     } catch (err) {
-      console.error('Error adding candidate:', err);
-    }
+      toast.error(err.response?.data?.message || 'Could not add candidate');
+    } finally { setAddingCandidate(false); }
   };
 
   return (
     <div className="candidates-page">
       <div className="candidates-header">
         <div className="filters">
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setAiSearchResults(null); }}>
             <option value="">Status</option>
             <option>New</option>
             <option>Scheduled</option>
@@ -155,7 +140,7 @@ const Candidates = () => {
             <option>Rejected</option>
           </select>
 
-          <select value={positionFilter} onChange={(e) => setPositionFilter(e.target.value)}>
+          <select value={positionFilter} onChange={(e) => { setPositionFilter(e.target.value); setAiSearchResults(null); }}>
             <option value="">Position</option>
             {positions.map((pos, i) => (
               <option key={i}>{pos}</option>
@@ -169,9 +154,10 @@ const Candidates = () => {
             placeholder="Search"
             className="search-input"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            onKeyDown={handleSearch}
+            onChange={(e) => { setSearchTerm(e.target.value); setAiSearchResults(null); }}
           />
+          <button className="ai-secondary-button" onClick={runAiSearch} disabled={aiSearching}>{aiSearching ? 'Searching…' : 'Search with AI'}</button>
+          <button className="ai-primary-button" onClick={() => setShowWritingAssistant(true)}>HR writing assistant</button>
           <button className="add-btn" onClick={() => setShowModal(true)}>
             Add Candidate
           </button>
@@ -189,6 +175,8 @@ const Candidates = () => {
               <th>Position</th>
               <th>Status</th>
               <th>Experience</th>
+              {aiSearchResults !== null && <th>AI match</th>}
+              <th>AI</th>
               <th>Action</th>
             </tr>
           </thead>
@@ -214,6 +202,8 @@ const Candidates = () => {
                   </select>
                 </td>
                 <td>{c.experience}</td>
+                {aiSearchResults !== null && <td>{Math.round((aiSearchResults.find(result => result.candidate._id === c._id)?.score || 0) * 100)}%</td>}
+                <td><button type="button" className="ai-row-button" onClick={() => setAiCandidate(c)}>{c.aiAnalysis?.summary ? 'Review AI' : 'Analyze'}</button></td>
                 <td className="action-cell">
                   <div className="action-wrapper">
                     <FiMoreVertical
@@ -222,7 +212,7 @@ const Candidates = () => {
                     />
                     {activeAction === c._id && (
                       <div className="dropdown-actions">
-                        <button type="button" onClick={() => handleDownload(c)}><FiDownload /> Download</button>
+                        <button type="button" onClick={() => handleDownload(c._id)}><FiDownload /> Download</button>
                         <div onClick={() => handleDelete(c._id)}><FiTrash2 /> Delete</div>
                       </div>
                     )}
@@ -232,14 +222,18 @@ const Candidates = () => {
             ))}
           </tbody>
         </table>
+        {filteredCandidates.length === 0 && <div className="empty-state">{aiSearchResults === null ? 'No candidates found.' : 'No analyzed candidates matched this search.'}</div>}
       </div>
 
       {showModal && (
         <AddCandidateModal
           onClose={() => setShowModal(false)}
           onSubmit={handleAddCandidate}
+          saving={addingCandidate}
         />
       )}
+      {aiCandidate && <CandidateAiPanel candidate={aiCandidate} onClose={() => setAiCandidate(null)} onUpdated={updateAiCandidate} />}
+      {showWritingAssistant && <AiWritingAssistant onClose={() => setShowWritingAssistant(false)} />}
     </div>
   );
 };

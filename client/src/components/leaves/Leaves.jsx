@@ -6,6 +6,14 @@ import LeaveCalendar from './LeaveCalender';
 import LeaveModal from './LeaveModal';
 import './Leaves.css';
 
+const businessDate = date => new Date(date).toLocaleDateString('en-CA', {
+  timeZone: process.env.REACT_APP_BUSINESS_TIME_ZONE || 'Asia/Kolkata'
+});
+const isPresentToday = employee => {
+  const today = businessDate(new Date());
+  return employee.attendanceStatus?.some(entry => businessDate(entry.date) === today && entry.status === 'Present');
+};
+
 export default function Leaves() {
   const [leaves, setLeaves] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -16,15 +24,14 @@ export default function Leaves() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const token = localStorage.getItem('token');
-    const options = { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal };
+    const options = { signal: controller.signal };
 
     Promise.allSettled([api.get('leaves/get', options), api.get('employees/get', options)])
       .then(([leaveResult, employeeResult]) => {
         if (controller.signal.aborted) return;
         if (leaveResult.status === 'fulfilled') setLeaves(leaveResult.value.data);
         if (employeeResult.status === 'fulfilled') {
-          setEmployees(employeeResult.value.data.filter(employee => employee.attendanceStatus?.at(-1)?.status === 'Present'));
+          setEmployees(employeeResult.value.data.filter(isPresentToday));
         }
         if (leaveResult.status === 'rejected' || employeeResult.status === 'rejected') {
           toast.error('Could not load all leave details.');
@@ -41,17 +48,15 @@ export default function Leaves() {
     )));
   };
 
+  // Errors propagate to LeaveModal, which shows them inside the form.
   const handleAddLeave = async formData => {
-    const employee = employees.find(item => item._id === formData.employeeId);
+    const employee = employees.find(item => item._id === formData.get('employeeId'));
     if (!employee) throw new Error('Select an employee before saving.');
 
-    const token = localStorage.getItem('token');
-    const { data } = await api.post('leaves/create', formData, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const { data } = await api.post('leaves/create', formData);
 
-    // The create response contains an employee ID, but the table needs employee details.
-    const leave = { ...data.leave, employee };
+    // The server returns the leave with employee details; fall back to the selected employee.
+    const leave = { ...data.leave, employee: data.leave.employee?.name ? data.leave.employee : employee };
     setLeaves(previous => [leave, ...previous.filter(item => item._id !== leave._id)]);
     if (statusFilter && statusFilter !== leave.status) setStatusFilter('');
     if (!employee.name.toLowerCase().includes(searchTerm.toLowerCase())) setSearchTerm('');

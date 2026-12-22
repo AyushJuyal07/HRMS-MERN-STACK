@@ -48,8 +48,8 @@ export default function Register() {
       <form className="auth-form" onSubmit={handleRegister} aria-busy={pending}>
         <AuthField label="Full name" name="name" autoComplete="name" placeholder="Your full name" />
         <AuthField label="Email address" name="email" type="email" autoComplete="email" placeholder="you@company.com" />
-        <AuthField label="Password" name="password" type="password" autoComplete="new-password" placeholder="Create a password" />
-        <AuthField label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" placeholder="Repeat your password" />
+        <AuthField label="Password" name="password" type="password" autoComplete="new-password" placeholder="At least 12 characters" minLength={12} maxLength={128} />
+        <AuthField label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" placeholder="Repeat your password" minLength={12} maxLength={128} />
         {error && <p className="auth-error" role="alert">{error}</p>}
         <button className="auth-submit" type="submit" disabled={pending}>
           {pending ? 'Creating account…' : 'Create account'} <FiArrowRight aria-hidden="true" />

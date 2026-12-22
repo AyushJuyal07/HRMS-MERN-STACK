@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import api from '../../services/api';
 import { FiMoreVertical, FiEdit2, FiTrash2 } from 'react-icons/fi';
 import { toast } from 'react-toastify';
@@ -7,7 +7,6 @@ import './Employees.css';
 
 const Employees = () => {
   const [employees, setEmployees] = useState([]);
-  const [filteredEmployees, setFilteredEmployees] = useState([]);
   const [positionFilter, setPositionFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [activeAction, setActiveAction] = useState(null);
@@ -17,17 +16,11 @@ const Employees = () => {
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        const token = localStorage.getItem('token');
-        const response = await api.get('employees/get', {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        });
+        const response = await api.get('employees/get');
         setEmployees(response.data);
-        setFilteredEmployees(response.data);
 
       } catch (error) {
-        console.error('Error fetching employees:', error);
+        toast.error(error.response?.data?.message || 'Could not load employees');
       }
     };
 
@@ -36,49 +29,31 @@ const Employees = () => {
 
   const positions = Array.from(new Set(employees.map(employee => employee.position).filter(Boolean))).sort();
 
-  useEffect(() => {
-    const filtered = employees.filter(emp => {
-      return positionFilter ? emp.position === positionFilter : true;
-    });
-    setFilteredEmployees(filtered);
-  }, [positionFilter, employees]);
-
-  const handleSearch = (e) => {
-    if (e.key === 'Enter') {
-      const filtered = employees.filter(emp =>
-        emp.name.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-      setFilteredEmployees(filtered);
-    }
-  };
+  const filteredEmployees = useMemo(() => employees.filter(emp =>
+    (!positionFilter || emp.position === positionFilter) &&
+    [emp.name, emp.email, emp.position, emp.department].some(value => value?.toLowerCase().includes(searchTerm.trim().toLowerCase()))
+  ), [employees, positionFilter, searchTerm]);
 
   const handleDelete = async (id) => {
     try {
-      const token = localStorage.getItem('token');
-      await api.delete(`employees/${id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
+      await api.delete(`employees/${id}`);
       const updated = employees.filter(e => e._id !== id);
       setEmployees(updated);
     } catch (err) {
-      console.error('Error deleting employee:', err);
+      toast.error(err.response?.data?.message || 'Could not delete employee');
     }
   };
 
+  // Errors propagate to EmployeeForm, which shows them inside the form.
   const handleSaveEmployee = async formData => {
-    const token = localStorage.getItem('token');
-    const options = { headers: { Authorization: `Bearer ${token}` } };
-
     if (currentEmployee) {
-      const { data } = await api.patch(`employees/update/${currentEmployee._id}`, formData, options);
+      const { data } = await api.patch(`employees/update/${currentEmployee._id}`, formData);
       setEmployees(previous => previous.map(employee => (
         employee._id === data.employee._id ? data.employee : employee
       )));
       toast.success('Employee updated');
     } else {
-      const { data } = await api.post('employees/create', formData, options);
+      const { data } = await api.post('employees/create', formData);
       setEmployees(previous => [data.employee, ...previous]);
       setSearchTerm('');
       setPositionFilter('');
@@ -107,7 +82,6 @@ const Employees = () => {
             className="search-input"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            onKeyDown={handleSearch}
           />
           <button type="button" className="add-btn" onClick={() => {
             setCurrentEmployee(null);
