@@ -4,12 +4,16 @@ import {
   getAllLeaves,
   updateLeaveStatus
 } from '../controllers/leaveController.js';
-import {protect} from '../middleware/authMiddleware.js';
+import { protect, requireRole } from '../middleware/authMiddleware.js';
+import upload from '../middleware/upload.js';
+import { downloadLeaveDocument } from '../controllers/leaveController.js';
 
 const router = express.Router();
 
-router.post('/create', protect, createLeave);
-router.get('/get', protect, getAllLeaves);
-router.patch('/update/:id', protect, updateLeaveStatus);
+router.use(protect, requireRole('HR'));
+router.post('/create', upload.single('document'), createLeave);
+router.get('/get', getAllLeaves);
+router.get('/:id/document', downloadLeaveDocument);
+router.patch('/update/:id', updateLeaveStatus);
 
 export default router;

@@ -68,13 +68,16 @@ import { MdOutlineGroup, MdOutlineCalendarToday, MdOutlineAccessTime } from 'rea
 import { FaUserTie } from 'react-icons/fa';
 import Logout from '../logout/Logout';
 import { useState } from 'react';
+import api from '../../services/api';
 
 const Sidebar = ({ isOpen, onClose }) => {
   const [showLogout, setShowLogout] = useState(false);
   const navigate = useNavigate();
 
-  const handleLogoutConfirm = () => {
+  const handleLogoutConfirm = async () => {
+    try { await api.post('/auth/logout'); } catch { /* Clear local access even if the API is unreachable. */ }
     localStorage.removeItem('token');
+    localStorage.removeItem('loginTime');
     setShowLogout(false);
     navigate('/login');
   };
