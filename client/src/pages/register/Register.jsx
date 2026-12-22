@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiArrowRight } from 'react-icons/fi';
+import { FiArrowRight, FiLock, FiMail, FiUser } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
 import AuthLayout from '../../components/AuthLayout';
@@ -46,10 +46,10 @@ export default function Register() {
   return (
     <AuthLayout register title="Create your account" description="Set up your access to the HR workspace.">
       <form className="auth-form" onSubmit={handleRegister} aria-busy={pending}>
-        <AuthField label="Full name" name="name" autoComplete="name" placeholder="Your full name" />
-        <AuthField label="Email address" name="email" type="email" autoComplete="email" placeholder="you@company.com" />
-        <AuthField label="Password" name="password" type="password" autoComplete="new-password" placeholder="At least 12 characters" minLength={12} maxLength={128} />
-        <AuthField label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" placeholder="Repeat your password" minLength={12} maxLength={128} />
+        <AuthField label="Full name" icon={FiUser} name="name" autoComplete="name" placeholder="Your full name" />
+        <AuthField label="Email address" icon={FiMail} name="email" type="email" autoComplete="email" placeholder="you@company.com" />
+        <AuthField label="Password" icon={FiLock} name="password" type="password" autoComplete="new-password" placeholder="Create a password" hint="Use at least 12 characters." minLength={12} maxLength={128} />
+        <AuthField label="Confirm password" icon={FiLock} name="confirmPassword" type="password" autoComplete="new-password" placeholder="Repeat your password" minLength={12} maxLength={128} />
         {error && <p className="auth-error" role="alert">{error}</p>}
         <button className="auth-submit" type="submit" disabled={pending}>
           {pending ? 'Creating account…' : 'Create account'} <FiArrowRight aria-hidden="true" />
