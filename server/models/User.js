@@ -22,12 +22,10 @@ const userSchema = new mongoose.Schema(
       enum: ['HR', 'Employee'],
       default: 'HR', 
     },
-    bootstrapAdmin: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
 
-userSchema.index({ bootstrapAdmin: 1 }, { unique: true, partialFilterExpression: { bootstrapAdmin: true } });
 
 const User = mongoose.model('User', userSchema);
 export default User;

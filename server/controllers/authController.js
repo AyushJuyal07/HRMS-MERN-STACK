@@ -11,16 +11,16 @@ export const register = async (req, res) => {
       return res.status(400).json({ message: 'Provide a name, valid email, and password of at least 12 characters' });
     }
 
-    await User.init();
-    if (await User.exists({})) {
-      return res.status(403).json({ message: 'Registration is closed. Ask an administrator to provision an account.' });
+    const normalizedEmail = email.trim().toLowerCase();
+    if (await User.exists({ email: normalizedEmail })) {
+      return res.status(400).json({ message: 'User already exists' });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    await User.create({ name: name.trim(), email: email.trim().toLowerCase(), password: hashedPassword, role: 'HR', bootstrapAdmin: true });
-    res.status(201).json({ message: 'Initial HR account registered successfully' });
+    await User.create({ name: name.trim(), email: normalizedEmail, password: hashedPassword, role: 'HR' });
+    res.status(201).json({ message: 'HR registered successfully' });
   } catch (err) {
-    if (err.code === 11000) return res.status(403).json({ message: 'Registration is closed. Ask an administrator to provision an account.' });
+    if (err.code === 11000) return res.status(400).json({ message: 'User already exists' });
     console.error('Registration failed:', err);
     res.status(500).json({ message: 'Unable to register account' });
   }

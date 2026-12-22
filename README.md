@@ -9,7 +9,7 @@ A MERN application for HR teams to manage candidates, employee records, daily at
 
 ## Local setup
 
-1. Copy `server/.env.example` to `server/.env` and set `MONGODB_URI` and a strong, random `JWT_SECRET`.
+1. Copy `server/.env.example` to `server/.env` and set `MONGO_URI` and a strong, random `JWT_SECRET`.
 2. Copy `client/.env.example` to `client/.env` if the API is not at its local default.
 3. Install dependencies and start the API:
 
@@ -29,15 +29,15 @@ A MERN application for HR teams to manage candidates, employee records, daily at
 
 The client runs at `http://localhost:3000`; the API runs at `http://localhost:5000`.
 
-## First account and access
+## Accounts and access
 
-Registration creates the initial HR administrator only while the database has no users. After that, public registration is closed. An authenticated HR administrator can provision additional HR accounts through `POST /api/auth/users` with `{ "name", "email", "password" }`. All management API routes require a valid JWT with the `HR` role.
+Anyone can create an HR account from the Register page (passwords need at least 12 characters). An authenticated HR administrator can provision additional HR accounts through `POST /api/auth/users` with `{ "name", "email", "password" }`. All management API routes require a valid JWT with the `HR` role.
 
 ## Configuration
 
 | Variable | Location | Purpose |
 | --- | --- | --- |
-| `MONGODB_URI` | Server | MongoDB connection string |
+| `MONGO_URI` | Server | MongoDB connection string |
 | `JWT_SECRET` | Server | Secret for signing access tokens |
 | `TOKEN_EXPIRES_IN` | Server | JWT lifetime; defaults to `2h` |
 | `PORT` | Server | API port; defaults to `5000` |
