@@ -2,17 +2,14 @@ import './LeaveModal.css';
 import { useState } from 'react';
 
 const LeaveModal = ({ onClose, onSubmit, employees }) => {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: process.env.REACT_APP_BUSINESS_TIME_ZONE || 'Asia/Kolkata' });
-  const presentEmployees = employees.filter(emp => emp.attendanceStatus?.some(entry =>
-    new Date(entry.date).toLocaleDateString('en-CA', { timeZone: process.env.REACT_APP_BUSINESS_TIME_ZONE || 'Asia/Kolkata' }) === today && entry.status === 'Present'
-  ));
-
   const [formData, setFormData] = useState({
     employeeId: '',
     date: '',
     reason: '',
     document: null
   });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -22,14 +19,24 @@ const LeaveModal = ({ onClose, onSubmit, employees }) => {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving) return;
     const data = new FormData();
     data.append('employeeId', formData.employeeId);
     data.append('date', formData.date);
     data.append('reason', formData.reason);
     if (formData.document) data.append('document', formData.document);
-    onSubmit(data);
+
+    setSaving(true);
+    setError('');
+    try {
+      await onSubmit(data);
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || 'Could not save the leave request.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -37,9 +44,9 @@ const LeaveModal = ({ onClose, onSubmit, employees }) => {
       <div className="modal">
         <div className="modal-header">
           <h3>Apply for Leave</h3>
-          <button className="close-btn" onClick={onClose}>×</button>
+          <button type="button" className="close-btn" onClick={onClose} aria-label="Close leave form" disabled={saving}>×</button>
         </div>
-        <form onSubmit={handleSubmit} className="modal-form">
+        <form onSubmit={handleSubmit} className="modal-form" aria-busy={saving}>
           <div className="row">
             <select
               name="employeeId"
@@ -48,7 +55,7 @@ const LeaveModal = ({ onClose, onSubmit, employees }) => {
               required
             >
               <option value="">Select Employee</option>
-              {presentEmployees.map(emp => (
+              {employees.map(emp => (
                 <option key={emp._id} value={emp._id}>
                   {emp.name}
                 </option>
@@ -78,7 +85,8 @@ const LeaveModal = ({ onClose, onSubmit, employees }) => {
             </label>
           </div>
 
-          <button type="submit" className="submit-btn">Save</button>
+          {error && <p className="leave-form-error" role="alert">{error}</p>}
+          <button type="submit" className="submit-btn" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
         </form>
       </div>
     </div>

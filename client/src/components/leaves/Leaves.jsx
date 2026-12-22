@@ -1,76 +1,74 @@
 import { useEffect, useState } from 'react';
-import './Leaves.css';
+import { toast } from 'react-toastify';
 import api from '../../services/api';
 import LeaveTable from './LeaveTable';
 import LeaveCalendar from './LeaveCalender';
 import LeaveModal from './LeaveModal';
-import { toast } from 'react-toastify';
+import './Leaves.css';
 
+const businessDate = date => new Date(date).toLocaleDateString('en-CA', {
+  timeZone: process.env.REACT_APP_BUSINESS_TIME_ZONE || 'Asia/Kolkata'
+});
+const isPresentToday = employee => {
+  const today = businessDate(new Date());
+  return employee.attendanceStatus?.some(entry => businessDate(entry.date) === today && entry.status === 'Present');
+};
 
-const Leaves = () => {
+export default function Leaves() {
   const [leaves, setLeaves] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [statusFilter, setStatusFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchLeaves();
-    fetchEmployees();
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+
+    Promise.allSettled([api.get('leaves/get', options), api.get('employees/get', options)])
+      .then(([leaveResult, employeeResult]) => {
+        if (controller.signal.aborted) return;
+        if (leaveResult.status === 'fulfilled') setLeaves(leaveResult.value.data);
+        if (employeeResult.status === 'fulfilled') {
+          setEmployees(employeeResult.value.data.filter(isPresentToday));
+        }
+        if (leaveResult.status === 'rejected' || employeeResult.status === 'rejected') {
+          toast.error('Could not load all leave details.');
+        }
+        setLoading(false);
+      });
+
+    return () => controller.abort();
   }, []);
 
-
-const fetchLeaves = async () => {
-  try {
-    const res = await api.get('leaves/get');
-    setLeaves(res.data);
-  } catch (err) {
-    toast.error(err.response?.data?.message || 'Could not load leave requests');
-  }
-};
-
-
-const handleStatusChange = async () => {
-  await fetchLeaves(); // Refresh after status update
-};
-
-
-  const fetchEmployees = async () => {
-    try {
-      const res = await api.get('employees/get');
-      const presentEmployees = res.data.filter(emp => {
-        const today = new Date().toLocaleDateString('en-CA', { timeZone: process.env.REACT_APP_BUSINESS_TIME_ZONE || 'Asia/Kolkata' });
-        const entry = emp.attendanceStatus?.find(item => new Date(item.date).toLocaleDateString('en-CA', { timeZone: process.env.REACT_APP_BUSINESS_TIME_ZONE || 'Asia/Kolkata' }) === today);
-        return entry?.status === 'Present';
-      });
-      setEmployees(presentEmployees);
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not load employees');
-    }
+  const handleStatusChange = updated => {
+    setLeaves(previous => previous.map(leave => (
+      leave._id === updated._id ? { ...leave, status: updated.status } : leave
+    )));
   };
 
-const handleAddLeave = async (formData) => {
-  try {
-    const response = await api.post('leaves/create', formData);
+  // Errors propagate to LeaveModal, which shows them inside the form.
+  const handleAddLeave = async formData => {
+    const employee = employees.find(item => item._id === formData.get('employeeId'));
+    if (!employee) throw new Error('Select an employee before saving.');
 
-    const newLeave = response.data.leave;
+    const { data } = await api.post('leaves/create', formData);
 
-    // Append the new leave to the current state immediately
-    setLeaves(prev => [...prev, newLeave]);
-
+    // The server returns the leave with employee details; fall back to the selected employee.
+    const leave = { ...data.leave, employee: data.leave.employee?.name ? data.leave.employee : employee };
+    setLeaves(previous => [leave, ...previous.filter(item => item._id !== leave._id)]);
+    if (statusFilter && statusFilter !== leave.status) setStatusFilter('');
+    if (!employee.name.toLowerCase().includes(searchTerm.toLowerCase())) setSearchTerm('');
     toast.success('Leave created successfully');
     setShowModal(false);
-  } catch (err) {
-    toast.error(err.response?.data?.message || 'Failed to create leave');
-  }
-};
-
+  };
 
   return (
     <div className="leaves-page">
       <div className="leaves-header">
         <div className="filters">
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <select aria-label="Filter by status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
             <option value="">Status</option>
             <option>Pending</option>
             <option>Approved</option>
@@ -79,16 +77,17 @@ const handleAddLeave = async (formData) => {
           <input
             type="text"
             placeholder="Search"
+            aria-label="Search leave requests"
             className="search-input"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={e => setSearchTerm(e.target.value)}
           />
         </div>
-        <button className="add-btn" onClick={() => setShowModal(true)}>Apply Leave</button>
+        <button type="button" className="add-btn" onClick={() => setShowModal(true)} disabled={loading}>Apply Leave</button>
       </div>
 
       <div className="leaves-content">
-        <div className="leaves-table-wrapper">
+        <div className="leaves-table-wrapper" role="region" aria-label="Leave requests" tabIndex={0}>
           <LeaveTable
             leaves={leaves}
             searchTerm={searchTerm}
@@ -96,7 +95,6 @@ const handleAddLeave = async (formData) => {
             onStatusChange={handleStatusChange}
           />
         </div>
-
         <div className="leaves-calendar-wrapper">
           <LeaveCalendar leaves={leaves} />
         </div>
@@ -108,12 +106,7 @@ const handleAddLeave = async (formData) => {
           onSubmit={handleAddLeave}
           employees={employees}
         />
-
       )}
     </div>
   );
-};
-
-export default Leaves;
-
-
+}

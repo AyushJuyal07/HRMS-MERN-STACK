@@ -121,3 +121,45 @@
     transform: translateY(0);
   }
 }
+
+.employee-form-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.employee-form-fields label {
+  display: grid;
+  gap: 6px;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.employee-form-fields input {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #f9fafb;
+  color: #1f2937;
+  font: inherit;
+  font-weight: 400;
+}
+
+.employee-form-error {
+  margin: 0;
+  color: #991b1b;
+  font-size: 14px;
+}
+
+@media (max-width: 520px) {
+  .employee-form-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .modal:has(.employee-form-fields) {
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+}

@@ -138,3 +138,8 @@
     transform: translateY(0);
   }
 }
+
+.leave-form-error {
+  margin: 0;
+  color: #991b1b;
+}

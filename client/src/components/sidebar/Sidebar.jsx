@@ -69,6 +69,7 @@ import { FaUserTie } from 'react-icons/fa';
 import Logout from '../logout/Logout';
 import { useState } from 'react';
 import api from '../../services/api';
+import { clearSession } from '../../services/session';
 
 const Sidebar = ({ isOpen, onClose }) => {
   const [showLogout, setShowLogout] = useState(false);
@@ -76,10 +77,9 @@ const Sidebar = ({ isOpen, onClose }) => {
 
   const handleLogoutConfirm = async () => {
     try { await api.post('/auth/logout'); } catch { /* Clear local access even if the API is unreachable. */ }
-    localStorage.removeItem('token');
-    localStorage.removeItem('loginTime');
+    clearSession();
     setShowLogout(false);
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const handleNavLinkClick = () => {

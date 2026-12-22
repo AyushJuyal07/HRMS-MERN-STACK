@@ -1,23 +1,36 @@
-import React from 'react';
-import img from '../img/login-page.png'
+import { FiBriefcase, FiCalendar, FiCheckCircle, FiUserPlus, FiUsers } from 'react-icons/fi';
+import dashboardPreview from '../img/login-page.png';
 
-const AuthLeftPanel = () => {
+export default function AuthLeftPanel() {
   return (
-    <div className="login-left">
-      <img src={img} alt="Dashboard" />
-      <p className="title">
-        Manage your team with clarity and confidence
-      </p>
-      <p className="desc">
-        Empower your HR operations with real-time insights, seamless workflows, and intuitive dashboards — all in one place...
-      </p>
-      <div className="dots">
-        <div className="dot active"></div>
-        <div className="dot"></div>
-        <div className="dot"></div>
+    <aside className="auth-showcase" aria-label="About HRMS">
+      <div className="auth-showcase-pattern" aria-hidden="true" />
+      <div className="auth-showcase-copy">
+        <p className="auth-kicker">Your people workspace</p>
+        <h2>Good work starts <span>with your people.</span></h2>
+        <p>Manage hiring, employee records, attendance, and leave from one workspace.</p>
       </div>
-    </div>
-  );
-};
 
-export default React.memo(AuthLeftPanel);
+      <div className="auth-stage" aria-hidden="true">
+        <div className="auth-preview">
+          <div className="auth-preview-bar"><span /><span /><span /><strong>People dashboard</strong></div>
+          <img src={dashboardPreview} alt="" />
+        </div>
+        <div className="auth-float auth-float-top">
+          <span className="auth-float-icon"><FiUserPlus /></span>
+          <div><strong>New candidate added</strong><small>Ready for screening</small></div>
+        </div>
+        <div className="auth-float auth-float-bottom">
+          <span className="auth-float-icon auth-float-icon-success"><FiCheckCircle /></span>
+          <div><strong>Leave approved</strong><small>Team calendar updated</small></div>
+        </div>
+      </div>
+
+      <ul className="auth-feature-list">
+        <li><FiBriefcase aria-hidden="true" /> Hiring</li>
+        <li><FiUsers aria-hidden="true" /> Employees</li>
+        <li><FiCalendar aria-hidden="true" /> Attendance & leave</li>
+      </ul>
+    </aside>
+  );
+}

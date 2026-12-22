@@ -22,6 +22,12 @@ const userSchema = new mongoose.Schema(
       enum: ['HR', 'Employee'],
       default: 'HR', 
     },
+    notifications: {
+      candidates: { type: Boolean, default: true },
+      employees: { type: Boolean, default: true },
+      leaves: { type: Boolean, default: true },
+    },
+    notificationsReadAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

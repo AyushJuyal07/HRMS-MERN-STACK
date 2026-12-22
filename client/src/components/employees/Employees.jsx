@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import api from '../../services/api';
 import { FiMoreVertical, FiEdit2, FiTrash2 } from 'react-icons/fi';
-import EditEmpoyees from './EditEmployees';
-import './Employees.css';
 import { toast } from 'react-toastify';
+import EmployeeForm from './EditEmployees';
+import './Employees.css';
 
 const Employees = () => {
   const [employees, setEmployees] = useState([]);
-  const [positions, setPositions] = useState([]);
   const [positionFilter, setPositionFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [activeAction, setActiveAction] = useState(null);
@@ -20,17 +19,6 @@ const Employees = () => {
         const response = await api.get('employees/get');
         setEmployees(response.data);
 
-        const positionMap = {};
-        response.data.forEach(e => {
-          const raw = e.position || '';
-          const normalized = raw.trim().toLowerCase();
-          if (!positionMap[normalized]) {
-            positionMap[normalized] = raw.trim();
-          }
-        });
-
-        const uniquePositions = Object.values(positionMap);
-        setPositions(uniquePositions);
       } catch (error) {
         toast.error(error.response?.data?.message || 'Could not load employees');
       }
@@ -38,6 +26,8 @@ const Employees = () => {
 
     fetchEmployees();
   }, []);
+
+  const positions = Array.from(new Set(employees.map(employee => employee.position).filter(Boolean))).sort();
 
   const filteredEmployees = useMemo(() => employees.filter(emp =>
     (!positionFilter || emp.position === positionFilter) &&
@@ -54,22 +44,23 @@ const Employees = () => {
     }
   };
 
-  const handleSaveEmployee = async updatedData => {
-    try {
-      if (currentEmployee) {
-        const response = await api.patch(`employees/update/${currentEmployee._id}`, updatedData);
-        setEmployees(previous => previous.map(emp => emp._id === currentEmployee._id ? response.data.employee : emp));
-      } else {
-        const response = await api.post('employees/create', updatedData);
-        setEmployees(previous => [response.data.employee, ...previous]);
-        setPositions(previous => previous.some(position => position.toLowerCase() === response.data.employee.position.toLowerCase()) ? previous : [...previous, response.data.employee.position]);
-      }
-      setShowModal(false);
-      setCurrentEmployee(null);
-      toast.success(currentEmployee ? 'Employee updated' : 'Employee added');
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not save employee');
+  // Errors propagate to EmployeeForm, which shows them inside the form.
+  const handleSaveEmployee = async formData => {
+    if (currentEmployee) {
+      const { data } = await api.patch(`employees/update/${currentEmployee._id}`, formData);
+      setEmployees(previous => previous.map(employee => (
+        employee._id === data.employee._id ? data.employee : employee
+      )));
+      toast.success('Employee updated');
+    } else {
+      const { data } = await api.post('employees/create', formData);
+      setEmployees(previous => [data.employee, ...previous]);
+      setSearchTerm('');
+      setPositionFilter('');
+      toast.success('Employee added');
     }
+    setShowModal(false);
+    setActiveAction(null);
   };
 
   return (
@@ -78,8 +69,8 @@ const Employees = () => {
         <div className="filters">
           <select value={positionFilter} onChange={(e) => setPositionFilter(e.target.value)}>
             <option value="">Position</option>
-            {positions.map((pos, i) => (
-              <option key={i}>{pos}</option>
+            {positions.map(pos => (
+              <option key={pos}>{pos}</option>
             ))}
           </select>
         </div>
@@ -92,7 +83,12 @@ const Employees = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
-          <button className="add-btn" onClick={() => { setCurrentEmployee(null); setShowModal(true); }}>Add Employee</button>
+          <button type="button" className="add-btn" onClick={() => {
+            setCurrentEmployee(null);
+            setShowModal(true);
+          }}>
+            Add Employee
+          </button>
         </div>
       </div>
 
@@ -132,19 +128,19 @@ const Employees = () => {
                       onClick={() => setActiveAction(activeAction === e._id ? null : e._id)}
                     />
                     {activeAction === e._id && (
-                      <div className="dropdown-actions">
+                      <div className="dropdown-actions employee-actions">
                         <button
-                          className="dropdown-button"
+                          type="button"
                           onClick={() => {
                             setCurrentEmployee(e);
                             setShowModal(true);
                           }}
                         >
-                          <FiEdit2 /> Edit
+                          <FiEdit2 aria-hidden="true" /> Edit
                         </button>
-                        <div className="dropdown-button" onClick={() => handleDelete(e._id)}>
-                          <FiTrash2 /> Delete
-                        </div>
+                        <button type="button" className="employee-action-delete" onClick={() => handleDelete(e._id)}>
+                          <FiTrash2 aria-hidden="true" /> Delete
+                        </button>
                       </div>
                     )}
                   </div>
@@ -155,7 +151,7 @@ const Employees = () => {
         </table>
       </div>
       {showModal && (
-        <EditEmpoyees
+        <EmployeeForm
           onClose={() => setShowModal(false)}
           onSubmit={handleSaveEmployee}
           initialData={currentEmployee}

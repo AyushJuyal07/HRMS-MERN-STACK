@@ -1,68 +1,80 @@
 import './EditEmployees.css';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-const EditEmployees = ({ onClose, onSubmit, initialData }) => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phoneNumber: '',
-    department: '',
-    position: '',
-    joiningDate: '',
-  });
+const fields = [
+  { name: 'name', label: 'Full name', autoComplete: 'name' },
+  { name: 'email', label: 'Email address', type: 'email', autoComplete: 'email' },
+  { name: 'phoneNumber', label: 'Phone number', type: 'tel', autoComplete: 'tel' },
+  { name: 'department', label: 'Department' },
+  { name: 'position', label: 'Position' },
+  { name: 'joiningDate', label: 'Joining date', type: 'date' }
+];
 
-  useEffect(() => {
-    if (initialData) {
-      setFormData({
-        name: initialData.name || '',
-        email: initialData.email || '',
-        phoneNumber: initialData.phoneNumber || '',
-        department: initialData.department || '',
-        position: initialData.position || '',
-        joiningDate: initialData.joiningDate || '',
-      });
-    }
-  }, [initialData]);
+export default function EmployeeForm({ onClose, onSubmit, initialData }) {
+  const [formData, setFormData] = useState(() => Object.fromEntries(
+    fields.map(({ name }) => [name, initialData?.[name] || ''])
+  ));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value,
-    }));
+  const handleChange = event => {
+    const { name, value } = event.target;
+    setFormData(previous => ({ ...previous, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    onSubmit(formData); // Send JSON, not FormData
+  const handleSubmit = async event => {
+    event.preventDefault();
+    if (saving) return;
+
+    const values = Object.fromEntries(
+      Object.entries(formData).map(([name, value]) => [name, value.trim()])
+    );
+    if (Object.values(values).some(value => !value)) {
+      setError('Fill in all employee details.');
+      return;
+    }
+
+    setSaving(true);
+    setError('');
+    try {
+      await onSubmit(values);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not save the employee. Please try again.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div className="modal-overlay">
-      <div className="modal">
+      <section className="modal" role="dialog" aria-modal="true" aria-labelledby="employee-form-title">
         <div className="modal-header">
-          <h3>{initialData ? 'Edit Employee Details' : 'Add Employee'}</h3>
-          <button onClick={onClose} className="close-btn">&times;</button>
+          <h3 id="employee-form-title">{initialData ? 'Edit Employee Details' : 'Add Employee'}</h3>
+          <button type="button" onClick={onClose} className="close-btn" aria-label="Close employee form" disabled={saving}>&times;</button>
         </div>
-        <form onSubmit={handleSubmit} className="modal-form">
-          <div className="row">
-            <input name="name" placeholder="Full Name*" value={formData.name} onChange={handleChange} required />
-            <input name="email" placeholder="Email Address*" type="email" value={formData.email} onChange={handleChange} required />
+        <form onSubmit={handleSubmit} className="modal-form" aria-busy={saving}>
+          <div className="employee-form-fields">
+            {fields.map(({ name, label, type = 'text', autoComplete }) => (
+              <label key={name}>
+                {label}
+                <input
+                  name={name}
+                  type={name === 'joiningDate' && initialData?.joiningDate && !/^\d{4}-\d{2}-\d{2}$/.test(initialData.joiningDate) ? 'text' : type}
+                  autoComplete={autoComplete}
+                  value={formData[name]}
+                  onChange={handleChange}
+                  disabled={saving}
+                  required
+                />
+              </label>
+            ))}
           </div>
-          <div className="row">
-            <input name="phoneNumber" placeholder="Phone Number*" value={formData.phoneNumber} onChange={handleChange} required />
-            <input name="department" placeholder="Department*" value={formData.department} onChange={handleChange} required />
-          </div>
-          <div className="row">
-            <input name="position" placeholder="Position*" value={formData.position} onChange={handleChange} required />
-            <input name="joiningDate" type="date" aria-label="Joining date" value={formData.joiningDate?.slice(0, 10) || ''} onChange={handleChange} required />
-          </div>
-          <button type="submit" className="submit-btn">Save</button>
+          {error && <p className="employee-form-error" role="alert">{error}</p>}
+          <button type="submit" className="submit-btn" disabled={saving}>
+            {saving ? 'Saving…' : initialData ? 'Save Changes' : 'Add Employee'}
+          </button>
         </form>
-      </div>
+      </section>
     </div>
   );
-};
-
-export default EditEmployees;
-
+}

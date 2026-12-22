@@ -21,8 +21,8 @@ const LeaveTable = ({ leaves, searchTerm, statusFilter, onStatusChange }) => {
   const handleStatusUpdate = async (id, newStatus) => {
     try {
       setUpdatingId(id);
-      await api.patch(`leaves/update/${id}`, { status: newStatus });
-      onStatusChange();
+      const { data } = await api.patch(`leaves/update/${id}`, { status: newStatus });
+      onStatusChange(data.leave);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not update leave status');
     } finally {

@@ -1,24 +1,30 @@
 @import '../candidates/Candidatess.css';
 
- .dropdown-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px; /* adjust spacing as needed */
- }
-
-.dropdown-button {
-  all: unset;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  color: inherit;
-  font: inherit;
+.dropdown-actions.employee-actions {
+  display: grid;
+  gap: 0;
 }
 
-.dropdown-button:hover {
-  opacity: 0.8; /* optional hover effect */
+.candidates-page .employee-actions > button {
+  box-sizing: border-box;
+  justify-content: flex-start;
+}
+
+.employee-actions > button > svg {
+  flex: 0 0 16px;
+}
+
+.candidates-page .employee-actions > .employee-action-delete {
+  color: #dc2626;
+}
+
+.candidates-page .employee-actions > .employee-action-delete:hover {
+  background: #fef2f2;
+}
+
+.employee-actions > button:focus-visible {
+  outline: 2px solid #6337ce;
+  outline-offset: -2px;
 }
 
 .profileImage{

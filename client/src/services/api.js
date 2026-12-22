@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { expireSession } from './session';
 
 const api = axios.create({
   baseURL: process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000/api',
@@ -6,15 +7,14 @@ const api = axios.create({
 
 api.interceptors.request.use(config => {
   const token = localStorage.getItem('token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  if (token && !config.headers.Authorization) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
 api.interceptors.response.use(response => response, error => {
-  if (error.response?.status === 401) {
-    localStorage.removeItem('token');
-    localStorage.removeItem('loginTime');
-    if (window.location.pathname.startsWith('/dashboard')) window.location.assign('/login');
+  const authorization = error.config?.headers?.get?.('Authorization');
+  if (error.response?.status === 401 && typeof authorization === 'string' && authorization.startsWith('Bearer ')) {
+    expireSession(authorization.slice('Bearer '.length));
   }
   return Promise.reject(error);
 });

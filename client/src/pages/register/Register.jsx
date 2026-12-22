@@ -1,151 +1,60 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../../services/api';
-import '../register/Register.css';
-import AuthLeftPanel from '../../components/AuthLeftPanel';
+import { FiArrowRight, FiLock, FiMail, FiUser } from 'react-icons/fi';
 import { toast } from 'react-toastify';
+import api from '../../services/api';
+import AuthLayout from '../../components/AuthLayout';
+import AuthField from '../../components/AuthField';
 
-const Register = () => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: '',
-    confirmPassword: ''
-  });
-
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+export default function Register() {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const handleChange = (e) => {
-    setFormData((prev) => ({
-      ...prev,
-      [e.target.name]: e.target.value
-    }));
-  };
+  const handleRegister = async event => {
+    event.preventDefault();
+    if (pending) return;
+    const data = new FormData(event.currentTarget);
+    const name = data.get('name').trim();
+    const email = data.get('email').trim();
+    const password = data.get('password');
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (formData.password !== formData.confirmPassword) {
-      toast.error('Passwords do not match');
+    if (!name || password !== data.get('confirmPassword')) {
+      setError(name ? 'Passwords do not match.' : 'Enter your full name.');
       return;
     }
 
+    setPending(true);
+    setError('');
     try {
-      await api.post('/auth/register', {
-        name: formData.name,
-        email: formData.email,
-        password: formData.password
-      });
-
-      localStorage.setItem('loginTime', new Date().toISOString());
-
-      const loginRes = await api.post('/auth/login', {
-        email: formData.email,
-        password: formData.password
-      });
-
-      localStorage.setItem('token', loginRes.data.token);
-      toast.success('Registered & Logged in');
-      navigate('/dashboard');
-
+      await api.post('/auth/register', { name, email, password });
+      try {
+        const { data: session } = await api.post('/auth/login', { email, password });
+        localStorage.setItem('token', session.token);
+        navigate('/dashboard', { replace: true });
+      } catch {
+        toast.info('Account created. Sign in to continue.');
+        navigate('/login', { replace: true });
+      }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Registration failed');
+      setError(err.response?.data?.message || 'Could not create your account. Please try again.');
+    } finally {
+      setPending(false);
     }
   };
 
   return (
-    <div className="login-container">
-      <AuthLeftPanel /> 
-
-      <div className="login-right">
-        <div className="logo">LOGO</div>
-        <h2>Welcome to Dashboard</h2>
-
-        <form onSubmit={handleSubmit}>
-          <div>
-            <label>Full name*</label>
-            <input
-              type="text"
-              name="name"
-              placeholder="Full name"
-              value={formData.name}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          <div>
-            <label>Email Address*</label>
-            <input
-              type="email"
-              name="email"
-              placeholder="Email Address"
-              value={formData.email}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          <div className="password-field">
-            <label>Password*</label>
-            <input
-              type={showPassword ? 'text' : 'password'}
-              name="password"
-              placeholder="Password"
-              value={formData.password}
-              onChange={handleChange}
-              required
-              minLength={12}
-            />
-            <button
-              type="button"
-              className="password-toggle"
-              onClick={() => setShowPassword(!showPassword)}
-            >
-              {showPassword ? '🙈' : '👁️'}
-            </button>
-          </div>
-
-          <div className="password-field">
-            <label>Confirm Password*</label>
-            <input
-              type={showConfirmPassword ? 'text' : 'password'}
-              name="confirmPassword"
-              placeholder="Confirm Password"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              required
-              minLength={12}
-            />
-            <button
-              type="button"
-              className="password-toggle"
-              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-            >
-              {showConfirmPassword ? '🙈' : '👁️'}
-            </button>
-          </div>
-
-          <button
-            type="submit"
-            disabled={
-              !formData.name ||
-              !formData.email ||
-              !formData.password ||
-              !formData.confirmPassword
-            }
-          >
-            Register
-          </button>
-        </form>
-
-        <p className="register-link">
-          Already have an account? <span onClick={() => navigate('/login')}>Login</span>
-        </p>
-      </div>
-    </div>
+    <AuthLayout register title="Create your account" description="Set up your access to the HR workspace.">
+      <form className="auth-form" onSubmit={handleRegister} aria-busy={pending}>
+        <AuthField label="Full name" icon={FiUser} name="name" autoComplete="name" placeholder="Your full name" />
+        <AuthField label="Email address" icon={FiMail} name="email" type="email" autoComplete="email" placeholder="you@company.com" />
+        <AuthField label="Password" icon={FiLock} name="password" type="password" autoComplete="new-password" placeholder="Create a password" hint="Use at least 12 characters." minLength={12} maxLength={128} />
+        <AuthField label="Confirm password" icon={FiLock} name="confirmPassword" type="password" autoComplete="new-password" placeholder="Repeat your password" minLength={12} maxLength={128} />
+        {error && <p className="auth-error" role="alert">{error}</p>}
+        <button className="auth-submit" type="submit" disabled={pending}>
+          {pending ? 'Creating account…' : 'Create account'} <FiArrowRight aria-hidden="true" />
+        </button>
+      </form>
+    </AuthLayout>
   );
-};
-
-export default Register;
+}
