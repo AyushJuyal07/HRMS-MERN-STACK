@@ -1,9 +1,11 @@
 import Candidate from '../models/Candidate.js';
+import path from 'path';
+import { uploadDirectory } from '../middleware/upload.js';
 
 export const createCandidate = async (req, res) => {
   try {
     const { name, email, phoneNumber, position, experience } = req.body;
-    const resumeUrl = req.file.path;
+    const resumeUrl = req.file.filename;
 
     const candidate = await Candidate.create({
       name,
@@ -18,6 +20,28 @@ export const createCandidate = async (req, res) => {
   } catch (err) {
     res.status(500).json({ message: 'Error creating candidate', error: err.message });
   }
+};
+
+export const downloadCandidateResume = async (req, res, next) => {
+  const { id } = req.params;
+  if (!/^[a-f\d]{24}$/i.test(id)) {
+    return res.status(400).json({ message: 'Invalid candidate ID' });
+  }
+
+  const candidate = await Candidate.findById(id).select('resumeUrl').lean();
+  const filename = path.win32.basename(candidate?.resumeUrl || '');
+  if (!filename || path.extname(filename).toLowerCase() !== '.pdf') {
+    return res.status(404).json({ message: 'Resume not found' });
+  }
+
+  const downloadName = filename.replace(/^\d+-/, '') || 'resume.pdf';
+  res.set('Cache-Control', 'private, no-store');
+  res.download(filename, downloadName, { root: uploadDirectory }, error => {
+    if (!error) return;
+    if (res.headersSent) return next(error);
+    if (error.status === 404) return res.status(404).json({ message: 'Resume file is missing' });
+    return res.status(500).json({ message: 'Could not download resume' });
+  });
 };
 
 

@@ -187,10 +187,6 @@
 }
 
 @media (max-width: 480px) {
-  .leave-table {
-    overflow-x: auto;
-  }
-  
   .leave-table table {
     min-width: 600px;
   }

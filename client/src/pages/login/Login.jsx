@@ -1,69 +1,49 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { FiArrowRight } from 'react-icons/fi';
 import api from '../../services/api';
-import './Login.css';
-import AuthLeftPanel from '../../components/AuthLeftPanel';
-import { toast } from 'react-toastify';
+import AuthLayout from '../../components/AuthLayout';
+import AuthField from '../../components/AuthField';
 
-const Login = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+export default function Login() {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
+  const handleLogin = async event => {
+    event.preventDefault();
+    if (pending) return;
+    const data = new FormData(event.currentTarget);
+    setPending(true);
+    setError('');
+
     try {
-      const res = await api.post('/auth/login', { email, password });
-      localStorage.setItem('token', res.data.token);
-
-      // Store login timestamp
-      localStorage.setItem('loginTime', new Date().toISOString());
-
-      toast.success('Login successful');
-      navigate('/dashboard/candidates');
+      const { data: session } = await api.post('/auth/login', {
+        email: data.get('email').trim(),
+        password: data.get('password')
+      });
+      localStorage.setItem('token', session.token);
+      navigate('/dashboard/candidates', { replace: true });
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Login failed');
+      setError(err.response?.data?.message || 'Could not sign in. Please try again.');
+    } finally {
+      setPending(false);
     }
   };
 
   return (
-    <div className="login-container">
-      <AuthLeftPanel />
-
-      <div className="login-right">
-        <div className="logo">LOGO</div>
-        <h2>Welcome to Dashboard</h2>
-        <form onSubmit={handleLogin}>
-          <label>Email Address*</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email Address"
-          />
-
-          <label>Password*</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
-          />
-
-          <div className="form-footer">
-            <a href="/forgot-password">Forgot password?</a>
-          </div>
-
-          <button type="submit" disabled={!email || !password}>Login</button>
-        </form>
-
-        <p className="register-link">
-          Don’t have an account? <span onClick={() => navigate('/register')}>Register</span>
-        </p>
-      </div>
-    </div>
+    <AuthLayout title="Welcome back" description={searchParams.get('session') === 'expired'
+      ? 'Your session has expired. Sign in again to continue.'
+      : 'Sign in to your HR workspace.'}>
+      <form className="auth-form" onSubmit={handleLogin} aria-busy={pending}>
+        <AuthField label="Email address" name="email" type="email" autoComplete="username" placeholder="you@company.com" />
+        <AuthField label="Password" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" />
+        {error && <p className="auth-error" role="alert">{error}</p>}
+        <button className="auth-submit" type="submit" disabled={pending}>
+          {pending ? 'Signing in…' : 'Sign in'} <FiArrowRight aria-hidden="true" />
+        </button>
+      </form>
+    </AuthLayout>
   );
-};
-
-export default Login;
-
+}

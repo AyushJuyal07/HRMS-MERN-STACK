@@ -68,15 +68,16 @@ import { MdOutlineGroup, MdOutlineCalendarToday, MdOutlineAccessTime } from 'rea
 import { FaUserTie } from 'react-icons/fa';
 import Logout from '../logout/Logout';
 import { useState } from 'react';
+import { clearSession } from '../../services/session';
 
 const Sidebar = ({ isOpen, onClose }) => {
   const [showLogout, setShowLogout] = useState(false);
   const navigate = useNavigate();
 
   const handleLogoutConfirm = () => {
-    localStorage.removeItem('token');
+    clearSession();
     setShowLogout(false);
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const handleNavLinkClick = () => {

@@ -1,23 +1,23 @@
-import React from 'react';
-import img from '../img/login-page.png'
+import { FiBriefcase, FiCalendar, FiUsers } from 'react-icons/fi';
+import dashboardPreview from '../img/login-page.png';
 
-const AuthLeftPanel = () => {
+export default function AuthLeftPanel() {
   return (
-    <div className="login-left">
-      <img src={img} alt="Dashboard" />
-      <p className="title">
-        Manage your team with clarity and confidence
-      </p>
-      <p className="desc">
-        Empower your HR operations with real-time insights, seamless workflows, and intuitive dashboards — all in one place...
-      </p>
-      <div className="dots">
-        <div className="dot active"></div>
-        <div className="dot"></div>
-        <div className="dot"></div>
+    <aside className="auth-showcase" aria-label="About HRMS">
+      <div className="auth-showcase-copy">
+        <p className="auth-kicker">YOUR PEOPLE WORKSPACE</p>
+        <h2>Good work starts<br />with your people.</h2>
+        <p>Manage hiring, employee records, attendance, and leave from one workspace.</p>
       </div>
-    </div>
+      <div className="auth-preview" aria-hidden="true">
+        <div className="auth-preview-bar"><span /><span /><span /><strong>People dashboard</strong></div>
+        <img src={dashboardPreview} alt="" />
+      </div>
+      <ul className="auth-feature-list">
+        <li><FiBriefcase aria-hidden="true" /> Hiring</li>
+        <li><FiUsers aria-hidden="true" /> Employees</li>
+        <li><FiCalendar aria-hidden="true" /> Attendance & leave</li>
+      </ul>
+    </aside>
   );
-};
-
-export default React.memo(AuthLeftPanel);
+}

@@ -21,13 +21,13 @@ const LeaveTable = ({ leaves, searchTerm, statusFilter, onStatusChange }) => {
     try {
       setUpdatingId(id);
       const token = localStorage.getItem('token');
-      await api.patch(`leaves/update/${id}`, { status: newStatus }, {
+      const { data } = await api.patch(`leaves/update/${id}`, { status: newStatus }, {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
       });
-      onStatusChange();
+      onStatusChange(data.leave);
     } catch (err) {
       console.error('Failed to update status:', err);
     } finally {

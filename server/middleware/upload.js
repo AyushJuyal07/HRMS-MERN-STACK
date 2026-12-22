@@ -1,12 +1,13 @@
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import { fileURLToPath } from 'url';
 
-const dir = './uploads';
-if (!fs.existsSync(dir)) fs.mkdirSync(dir);
+export const uploadDirectory = fileURLToPath(new URL('../uploads/', import.meta.url));
+fs.mkdirSync(uploadDirectory, { recursive: true });
 
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, 'uploads/'),
+  destination: (req, file, cb) => cb(null, uploadDirectory),
   filename: (req, file, cb) =>
     cb(null, `${Date.now()}-${file.originalname}`)
 });

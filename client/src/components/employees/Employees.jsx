@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
 import { FiMoreVertical, FiEdit2, FiTrash2 } from 'react-icons/fi';
-import EditEmpoyees from './EditEmployees';
+import { toast } from 'react-toastify';
+import EmployeeForm from './EditEmployees';
 import './Employees.css';
 
 const Employees = () => {
   const [employees, setEmployees] = useState([]);
   const [filteredEmployees, setFilteredEmployees] = useState([]);
-  const [positions, setPositions] = useState([]);
   const [positionFilter, setPositionFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [activeAction, setActiveAction] = useState(null);
@@ -26,17 +26,6 @@ const Employees = () => {
         setEmployees(response.data);
         setFilteredEmployees(response.data);
 
-        const positionMap = {};
-        response.data.forEach(e => {
-          const raw = e.position || '';
-          const normalized = raw.trim().toLowerCase();
-          if (!positionMap[normalized]) {
-            positionMap[normalized] = raw.trim();
-          }
-        });
-
-        const uniquePositions = Object.values(positionMap);
-        setPositions(uniquePositions);
       } catch (error) {
         console.error('Error fetching employees:', error);
       }
@@ -44,6 +33,8 @@ const Employees = () => {
 
     fetchEmployees();
   }, []);
+
+  const positions = Array.from(new Set(employees.map(employee => employee.position).filter(Boolean))).sort();
 
   useEffect(() => {
     const filtered = employees.filter(emp => {
@@ -76,23 +67,25 @@ const Employees = () => {
     }
   };
 
-  const handleEditEmployees = async (updatedData, id) => {
-    try {
-      const token = localStorage.getItem('token');
-      await api.patch(`employees/update/${id}`, updatedData, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-      setShowModal(false);
-      const updated = employees.map(emp =>
-        emp._id === id ? { ...emp, ...updatedData } : emp
-      );
-      setEmployees(updated);
-    } catch (err) {
-      console.error('Error updating employee:', err);
+  const handleSaveEmployee = async formData => {
+    const token = localStorage.getItem('token');
+    const options = { headers: { Authorization: `Bearer ${token}` } };
+
+    if (currentEmployee) {
+      const { data } = await api.patch(`employees/update/${currentEmployee._id}`, formData, options);
+      setEmployees(previous => previous.map(employee => (
+        employee._id === data.employee._id ? data.employee : employee
+      )));
+      toast.success('Employee updated');
+    } else {
+      const { data } = await api.post('employees/create', formData, options);
+      setEmployees(previous => [data.employee, ...previous]);
+      setSearchTerm('');
+      setPositionFilter('');
+      toast.success('Employee added');
     }
+    setShowModal(false);
+    setActiveAction(null);
   };
 
   return (
@@ -101,8 +94,8 @@ const Employees = () => {
         <div className="filters">
           <select value={positionFilter} onChange={(e) => setPositionFilter(e.target.value)}>
             <option value="">Position</option>
-            {positions.map((pos, i) => (
-              <option key={i}>{pos}</option>
+            {positions.map(pos => (
+              <option key={pos}>{pos}</option>
             ))}
           </select>
         </div>
@@ -116,6 +109,12 @@ const Employees = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
             onKeyDown={handleSearch}
           />
+          <button type="button" className="add-btn" onClick={() => {
+            setCurrentEmployee(null);
+            setShowModal(true);
+          }}>
+            Add Employee
+          </button>
         </div>
       </div>
 
@@ -155,19 +154,19 @@ const Employees = () => {
                       onClick={() => setActiveAction(activeAction === e._id ? null : e._id)}
                     />
                     {activeAction === e._id && (
-                      <div className="dropdown-actions">
+                      <div className="dropdown-actions employee-actions">
                         <button
-                          className="dropdown-button"
+                          type="button"
                           onClick={() => {
                             setCurrentEmployee(e);
                             setShowModal(true);
                           }}
                         >
-                          <FiEdit2 /> Edit
+                          <FiEdit2 aria-hidden="true" /> Edit
                         </button>
-                        <div className="dropdown-button" onClick={() => handleDelete(e._id)}>
-                          <FiTrash2 /> Delete
-                        </div>
+                        <button type="button" className="employee-action-delete" onClick={() => handleDelete(e._id)}>
+                          <FiTrash2 aria-hidden="true" /> Delete
+                        </button>
                       </div>
                     )}
                   </div>
@@ -178,9 +177,9 @@ const Employees = () => {
         </table>
       </div>
       {showModal && (
-        <EditEmpoyees
+        <EmployeeForm
           onClose={() => setShowModal(false)}
-          onSubmit={(data) => handleEditEmployees(data, currentEmployee._id)}
+          onSubmit={handleSaveEmployee}
           initialData={currentEmployee}
         />
       )}

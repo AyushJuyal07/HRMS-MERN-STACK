@@ -1,42 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../../components/sidebar/Sidebar';
 import TopbarIcons from '../../components/topbarIcons/TopbarIcons';
-import { toast } from 'react-toastify';
 import { FiMenu, FiX } from 'react-icons/fi';
 import './Dashboard.css';
 
 const Dashboard = () => {
   const location = useLocation();
-  const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-
-  const logoutUser = useCallback(() => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('loginTime');
-    toast.info('You have been logged out');
-    navigate('/login');
-  }, [navigate]);
-
-  useEffect(() => {
-    const loginTime = localStorage.getItem('loginTime');
-    if (loginTime) {
-      const loginTimestamp = new Date(loginTime).getTime();
-      const now = Date.now();
-      const twoHours = 2 * 60 * 60 * 1000;
-      const remainingTime = twoHours - (now - loginTimestamp);
-
-      if (remainingTime <= 0) {
-        logoutUser();
-      } else {
-        const timeoutId = setTimeout(() => {
-          logoutUser();
-        }, remainingTime);
-
-        return () => clearTimeout(timeoutId);
-      }
-    }
-  }, [logoutUser]);
 
   const getPageTitle = () => {
     const path = location.pathname.split('/')[2];

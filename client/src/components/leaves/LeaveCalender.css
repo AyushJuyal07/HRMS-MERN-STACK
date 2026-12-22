@@ -221,6 +221,48 @@
   color: #333;
 }
 
+.approved-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.approved-list-heading h4 {
+  margin: 0;
+}
+
+.approved-list-heading button {
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #5635a4;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.approved-list-scope {
+  margin: 5px 0 8px;
+  color: #5f5968;
+  font-size: 13px;
+}
+
+.approved-list-scroll {
+  max-height: min(32vh, 17rem);
+  padding-inline-end: 16px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+
+.approved-list-scroll:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: -2px;
+}
+
 .no-approvals {
   color: #666;
   font-size: 14px;
@@ -249,6 +291,8 @@
 }
 
 .approved-item .name {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 600;
   color: #333;
   margin: 0 0 2px 0;
@@ -262,7 +306,10 @@
 }
 
 .leave-date {
+  flex-shrink: 0;
   margin-left: auto;
+  padding-left: 8px;
+  white-space: nowrap;
   color: #666;
   font-size: 12px;
   font-weight: 500;

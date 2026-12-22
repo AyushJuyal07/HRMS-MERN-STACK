@@ -2,17 +2,14 @@ import './LeaveModal.css';
 import { useState } from 'react';
 
 const LeaveModal = ({ onClose, onSubmit, employees }) => {
-  const presentEmployees = employees.filter(emp => {
-    const latestStatus = emp.attendanceStatus?.[emp.attendanceStatus.length - 1];
-    return latestStatus?.status === 'Present';
-  });
-
   const [formData, setFormData] = useState({
     employeeId: '',
     date: '',
     reason: '',
     status: 'Pending'
   });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -22,10 +19,18 @@ const LeaveModal = ({ onClose, onSubmit, employees }) => {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSubmit(formData);
-    onClose();
+    if (saving) return;
+    setSaving(true);
+    setError('');
+    try {
+      await onSubmit(formData);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not save the leave request.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -33,9 +38,9 @@ const LeaveModal = ({ onClose, onSubmit, employees }) => {
       <div className="modal">
         <div className="modal-header">
           <h3>Apply for Leave</h3>
-          <button className="close-btn" onClick={onClose}>×</button>
+          <button type="button" className="close-btn" onClick={onClose} aria-label="Close leave form" disabled={saving}>×</button>
         </div>
-        <form onSubmit={handleSubmit} className="modal-form">
+        <form onSubmit={handleSubmit} className="modal-form" aria-busy={saving}>
           <div className="row">
             <select
               name="employeeId"
@@ -44,7 +49,7 @@ const LeaveModal = ({ onClose, onSubmit, employees }) => {
               required
             >
               <option value="">Select Employee</option>
-              {presentEmployees.map(emp => (
+              {employees.map(emp => (
                 <option key={emp._id} value={emp._id}>
                   {emp.name}
                 </option>
@@ -76,7 +81,8 @@ const LeaveModal = ({ onClose, onSubmit, employees }) => {
             </select>
           </div>
 
-          <button type="submit" className="submit-btn">Save</button>
+          {error && <p className="leave-form-error" role="alert">{error}</p>}
+          <button type="submit" className="submit-btn" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
         </form>
       </div>
     </div>

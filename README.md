@@ -65,7 +65,7 @@ A modern, responsive HRMS dashboard built with the MERN Stack (MongoDB, Express,
 ### 🔐 Backend (`/server/.env`)
 
 PORT=5000
-MONGODB_URI=your_mongo_uri
+MONGO_URI=your_mongo_uri
 JWT_SECRET=your_jwt_secret
 TOKEN_EXPIRES_IN=2h
 
